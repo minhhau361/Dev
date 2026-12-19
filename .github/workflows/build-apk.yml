@@ -26,21 +26,23 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Accept Android SDK licenses
+      - name: Accept Android SDK licenses & ensure API 35
         run: |
           SDK_MANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDK_MANAGER" ]; then
             yes | "$SDK_MANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDK_MANAGER" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1 || true
           fi
 
       - name: Generate custom Android APK icons
         run: |
           python3 -c "import PIL" 2>/dev/null || pip3 install --break-system-packages pillow
           python3 scripts/generate-android-icons.py
+          test -f android-native/app/src/main/res/mipmap-anydpi-v26/ic_launcher_obsidian.xml
 
       - name: Build Native Kotlin Debug APK
         working-directory: android-native
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload Native Kotlin APK artifact
         uses: actions/upload-artifact@v4

@@ -26,8 +26,11 @@ ICON_VARIANTS = {
 }
 
 
+RESAMPLE_LANCZOS = getattr(Image, "Resampling", Image).LANCZOS
+
+
 def make_square_icon(img: Image.Image, size: int) -> Image.Image:
-    return img.resize((size, size), Image.Resampling.LANCZOS)
+    return img.resize((size, size), RESAMPLE_LANCZOS)
 
 
 def make_round_icon(img: Image.Image, size: int) -> Image.Image:
@@ -44,7 +47,7 @@ def make_adaptive_foreground(img: Image.Image, size: int) -> Image.Image:
     # Adaptive icons display the center ~66% inside launcher masks; scale artwork to 88%
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     inner = int(round(size * 0.88))
-    resized = img.resize((inner, inner), Image.Resampling.LANCZOS).convert("RGBA")
+    resized = img.resize((inner, inner), RESAMPLE_LANCZOS).convert("RGBA")
     offset = (size - inner) // 2
     canvas.paste(resized, (offset, offset), resized)
     return canvas
@@ -72,7 +75,7 @@ def draw_emblem_artwork(bg_hex: str, ring_hex: str, dot_hex: str, accent_hex: st
     draw.ellipse((rx - r_outer, ry - r_outer, rx + r_outer, ry + r_outer), outline=accent_hex, width=aw)
     draw.ellipse((rx - r_inner, ry - r_inner, rx + r_inner, ry + r_inner), fill=dot_hex)
 
-    return img.resize((size, size), Image.Resampling.LANCZOS)
+    return img.resize((size, size), RESAMPLE_LANCZOS)
 
 
 def write_adaptive_xml(anydpi_dir: Path, name: str, bg_color_name: str, fg_mipmap_name: str) -> None:

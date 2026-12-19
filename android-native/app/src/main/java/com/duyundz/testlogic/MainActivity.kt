@@ -10,6 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -363,8 +364,8 @@ private fun TestLogicRoot() {
                         palette = palette,
                         settings = settings,
                         effectiveAnimations = effectiveAnimations,
-                        onChange = ::updateSettings,
-                        onPreviewSplash = ::triggerSplashPreview,
+                        onChange = { updateSettings(it) },
+                        onPreviewSplash = { triggerSplashPreview() },
                         onResetDefaults = {
                             val prevIcon = settings.appIconStyle
                             val def = AppSettings()
@@ -402,9 +403,9 @@ private fun TestLogicRoot() {
                                 animate = effectiveAnimations,
                                 onAddLow = { appendToken(Token.L) },
                                 onAddHigh = { appendToken(Token.H) },
-                                onUndo = ::undoToken,
-                                onClear = ::clearAll,
-                                onPredict = ::runPredict
+                                onUndo = { undoToken() },
+                                onClear = { clearAll() },
+                                onPredict = { runPredict() }
                             )
                         }
 
@@ -861,11 +862,11 @@ private fun ResultStageView(
     val cardShape = RoundedCornerShape(palette.cardRadius)
     val boxHeight = resultStageHeight(resultStyle, resultHeight, isTablet)
     val progressTarget = min(1f, stats.total.toFloat() / PredictionEngine.MIN_SESSIONS.toFloat())
-    val animSpecFloat = when (animStyle) {
-        AnimationStyle.SPRING -> spring<Float>(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
-        AnimationStyle.ZOOM -> tween<Float>(240)
-        AnimationStyle.SMOOTH -> tween<Float>(280)
-        AnimationStyle.INSTANT -> tween<Float>(0)
+    val animSpecFloat: FiniteAnimationSpec<Float> = when (animStyle) {
+        AnimationStyle.SPRING -> spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
+        AnimationStyle.ZOOM -> tween(240)
+        AnimationStyle.SMOOTH -> tween(280)
+        AnimationStyle.INSTANT -> tween(0)
     }
     val animatedProgress by animateFloatAsState(progressTarget, animSpecFloat, label = "prog")
     val progress = if (animate) animatedProgress else progressTarget
@@ -1444,15 +1445,17 @@ private fun HistoryBeadStrip(
                             modifier = Modifier
                                 .size(beadSize)
                                 .clip(CircleShape)
-                                .background(
+                                .then(
                                     if (palette.forceNoMotion) {
-                                        if (isLow) palette.low else palette.high
+                                        Modifier.background(if (isLow) palette.low else palette.high)
                                     } else {
-                                        Brush.radialGradient(
-                                            listOf(
-                                                if (isLow) palette.lowTop else palette.highTop,
-                                                if (isLow) palette.low else palette.high,
-                                                if (isLow) palette.lowLip else palette.highLip
+                                        Modifier.background(
+                                            Brush.radialGradient(
+                                                listOf(
+                                                    if (isLow) palette.lowTop else palette.highTop,
+                                                    if (isLow) palette.low else palette.high,
+                                                    if (isLow) palette.lowLip else palette.highLip
+                                                )
                                             )
                                         )
                                     }
@@ -1563,10 +1566,12 @@ private fun BigRoadBoard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .background(if (boardStyle == BoardStyle.MINIMAL) Color.Transparent else palette.gridBg)
-                .border(
-                    width = if (boardStyle == BoardStyle.MINIMAL) 0.dp else 1.dp,
-                    color = if (boardStyle == BoardStyle.MINIMAL) Color.Transparent else palette.border,
-                    shape = RoundedCornerShape(8.dp)
+                .then(
+                    if (boardStyle == BoardStyle.MINIMAL) {
+                        Modifier
+                    } else {
+                        Modifier.border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                    }
                 ),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -1731,10 +1736,12 @@ private fun BeadPlateBoard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .background(if (boardStyle == BoardStyle.MINIMAL) Color.Transparent else palette.gridBg)
-                .border(
-                    width = if (boardStyle == BoardStyle.MINIMAL) 0.dp else 1.dp,
-                    color = if (boardStyle == BoardStyle.MINIMAL) Color.Transparent else palette.border,
-                    shape = RoundedCornerShape(8.dp)
+                .then(
+                    if (boardStyle == BoardStyle.MINIMAL) {
+                        Modifier
+                    } else {
+                        Modifier.border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                    }
                 ),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -1795,23 +1802,27 @@ private fun BeadPlateBoard(
                             modifier = Modifier
                                 .size(beadDp)
                                 .clip(CircleShape)
-                                .background(
-                                    when {
-                                        boardStyle == BoardStyle.FILLED -> if (isLow) palette.low else palette.high
-                                        palette.forceNoMotion -> if (isLow) palette.low else palette.high
-                                        else -> Brush.radialGradient(
-                                            listOf(
-                                                if (isLow) palette.lowTop else palette.highTop,
-                                                if (isLow) palette.low else palette.high,
-                                                if (isLow) palette.lowLip else palette.highLip
+                                .then(
+                                    if (boardStyle == BoardStyle.FILLED || palette.forceNoMotion) {
+                                        Modifier.background(if (isLow) palette.low else palette.high)
+                                    } else {
+                                        Modifier.background(
+                                            Brush.radialGradient(
+                                                listOf(
+                                                    if (isLow) palette.lowTop else palette.highTop,
+                                                    if (isLow) palette.low else palette.high,
+                                                    if (isLow) palette.lowLip else palette.highLip
+                                                )
                                             )
                                         )
                                     }
                                 )
-                                .border(
-                                    width = if (isOutline) 1.8.dp else 0.dp,
-                                    color = if (isOutline) Color(0x66FFFFFF) else Color.Transparent,
-                                    shape = CircleShape
+                                .then(
+                                    if (isOutline) {
+                                        Modifier.border(1.8.dp, Color(0x66FFFFFF), CircleShape)
+                                    } else {
+                                        Modifier
+                                    }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
