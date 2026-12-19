@@ -203,11 +203,11 @@ export default function App() {
       setThinkingStep(0);
       stepIntervalRef.current = window.setInterval(() => {
         setThinkingStep((s) => (s + 1) % THINKING_STEPS.length);
-      }, 460);
+      }, 500);
       thinkingTimerRef.current = window.setTimeout(() => {
         clearThinkingTimers();
         executePrediction();
-      }, 1400);
+      }, 1500);
     } else {
       executePrediction();
     }
@@ -490,7 +490,9 @@ export default function App() {
             prediction={prediction}
             errorText={errorText}
             isThinking={isThinking}
+            thinkingStep={thinkingStep}
             thinkingStepText={THINKING_STEPS[thinkingStep]}
+            thinkingAnimStyle={settings.thinkingAnimStyle}
             stats={stats}
             resultStyle={settings.resultStyle}
             resultHeight={settings.resultHeight}

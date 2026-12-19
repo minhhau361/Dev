@@ -9,10 +9,23 @@ export type ThemeId =
   | 'tokyo'
   | 'nord'
   | 'forest'
-  | 'amber';
+  | 'amber'
+  | 'dracula'
+  | 'ocean'
+  | 'rosewood'
+  | 'paper'
+  | 'cyber';
 
 export type BoardSize = 'auto' | 'compact' | 'regular' | 'large';
-export type ResultStyle = 'hero' | 'cards' | 'split' | 'compact';
+export type ResultStyle =
+  | 'hero'
+  | 'spotlight'
+  | 'dashboard'
+  | 'ring'
+  | 'editorial'
+  | 'cards'
+  | 'split'
+  | 'compact';
 export type ResultHeight = 'compact' | 'normal' | 'tall';
 export type ButtonStyle = '3d' | 'flat' | 'outline' | 'pill';
 export type ButtonPosition = 'bottom' | 'top';
@@ -21,6 +34,13 @@ export type ButtonHeight = 'compact' | 'normal' | 'tall';
 export type BoardStyle = 'classic' | 'filled' | 'minimal' | 'bordered';
 export type BoardRatio = 'balanced' | 'dragon' | 'bead';
 export type AnimationStyle = 'spring' | 'smooth' | 'zoom' | 'instant';
+export type ThinkingAnimStyle =
+  | 'scanner'
+  | 'pulse'
+  | 'matrix'
+  | 'orbit'
+  | 'typewriter'
+  | 'shimmer';
 export type LaunchAnimStyle = 'ring' | 'pulse' | 'curtain' | 'none';
 export type AppIconStyle = 'obsidian' | 'emerald' | 'crimson' | 'mono';
 export type SpacingDensity = 'tight' | 'normal' | 'spacious';
@@ -31,6 +51,7 @@ export interface AppSettings {
   theme: ThemeId;
   animations: boolean;
   animationStyle: AnimationStyle;
+  thinkingAnimStyle: ThinkingAnimStyle;
   showBeadIndex: boolean;
   showBigRoad: boolean;
   showBeadPlate: boolean;

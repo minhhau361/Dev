@@ -17,8 +17,10 @@ import {
   ResultStyle,
   SpacingDensity,
   ThemeId,
+  ThinkingAnimStyle,
 } from '../types';
 import { AppIconMark } from './AppIconMark';
+import { ThinkingVisual } from './ThinkingVisual';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -123,7 +125,7 @@ export function SettingsView({
   };
 
   const tabs: { id: SettingsSection; label: string }[] = [
-    { id: 'themes', label: 'Theme (9)' },
+    { id: 'themes', label: 'Theme (14)' },
     { id: 'layout', label: 'Bố cục & Kích thước' },
     { id: 'styles', label: 'Style hiển thị' },
     { id: 'launch', label: 'Mở app & Icon' },
@@ -138,7 +140,7 @@ export function SettingsView({
             Cá nhân hóa giao diện
           </h1>
           <p className="mt-0.5 text-xs text-[var(--text-muted)] sm:text-sm">
-            9 theme, style nút, style bảng, style kết quả, animation và icon APK.
+            14 theme, 8 style dự đoán, 6 animation thinking, style nút, bảng và icon APK.
           </p>
         </div>
 
@@ -268,7 +270,12 @@ export function SettingsView({
                         backgroundColor: p.high,
                         boxShadow: `0 2.5px 0 ${p.highLip}`,
                         color:
-                          theme.id === 'codex' || theme.id === 'claude' || theme.id === 'forest'
+                          theme.id === 'codex' ||
+                          theme.id === 'claude' ||
+                          theme.id === 'forest' ||
+                          theme.id === 'dracula' ||
+                          theme.id === 'ocean' ||
+                          theme.id === 'rosewood'
                             ? '#0b0e14'
                             : '#ffffff',
                       }}
@@ -280,7 +287,7 @@ export function SettingsView({
                       style={{
                         backgroundColor: p.accent,
                         boxShadow: `0 2.5px 0 ${p.accentLip}`,
-                        color: theme.isLight ? '#ffffff' : '#111315',
+                        color: theme.isLight || theme.id === 'cyber' ? '#ffffff' : '#111315',
                       }}
                     >
                       Dự đoán
@@ -458,10 +465,14 @@ export function SettingsView({
           <section className="surface-card divide-y divide-[var(--border)]">
             <SegmentedRow<ResultStyle>
               title="Style Tỷ lệ dự đoán tiếp theo"
-              description="Đổi cách bố trí khu vực kết quả dự đoán."
+              description="8 kiểu bố trí vùng thông báo / kết quả dự đoán rộng và rõ nét."
               value={settings.resultStyle}
               options={[
                 { value: 'hero', label: 'Hero' },
+                { value: 'spotlight', label: 'Spotlight' },
+                { value: 'dashboard', label: 'Dashboard' },
+                { value: 'ring', label: 'Vòng tròn' },
+                { value: 'editorial', label: 'Tối giản rộng' },
                 { value: 'cards', label: 'Hai thẻ' },
                 { value: 'split', label: 'Thanh lớn' },
                 { value: 'compact', label: 'Gọn' },
@@ -524,6 +535,37 @@ export function SettingsView({
                 update('simulateThinking', !settings.simulateThinking)
               }
             />
+            <SegmentedRow<ThinkingAnimStyle>
+              title="Style animation thinking (6 kiểu)"
+              description="Chọn kiểu hoạt ảnh hiển thị trong vùng thông báo khi đang mô phỏng phân tích."
+              value={settings.thinkingAnimStyle}
+              options={[
+                { value: 'scanner', label: 'Quét tia' },
+                { value: 'pulse', label: 'Sóng radar' },
+                { value: 'matrix', label: 'Sóng cột' },
+                { value: 'orbit', label: 'Quỹ đạo L/H' },
+                { value: 'typewriter', label: 'Terminal CLI' },
+                { value: 'shimmer', label: 'Ánh quét' },
+              ]}
+              onSelect={(v) => update('thinkingAnimStyle', v)}
+            />
+            <div className="px-4 py-3.5 sm:px-5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-muted)]">
+                  Xem trước hiệu ứng thinking đang chọn
+                </span>
+                <span className="font-mono-num text-[10px] font-semibold uppercase text-[var(--accent)]">
+                  {settings.thinkingAnimStyle}
+                </span>
+              </div>
+              <div className="flex min-h-[78px] items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--grid-bg)] px-3 py-3">
+                <ThinkingVisual
+                  style={settings.thinkingAnimStyle}
+                  stepText="Đang đối chiếu bệt & đuôi rồng..."
+                  stepIndex={1}
+                />
+              </div>
+            </div>
           </section>
         </div>
       )}

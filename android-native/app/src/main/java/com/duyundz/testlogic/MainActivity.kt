@@ -10,10 +10,16 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -100,6 +106,7 @@ private const val KEY_BEAD_INDEX = "bead_index"
 private const val KEY_BIG_ROAD = "big_road"
 private const val KEY_BEAD_PLATE = "bead_plate"
 private const val KEY_THINKING = "thinking"
+private const val KEY_THINKING_STYLE = "thinking_anim_style"
 private const val KEY_BOARD_SIZE = "board_size"
 private const val KEY_BOARD_STYLE = "board_style"
 private const val KEY_BOARD_RATIO = "board_ratio"
@@ -146,6 +153,7 @@ private fun loadSettings(ctx: Context): AppSettings {
         themeId = ThemeId.fromKey(p.getString(KEY_THEME, ThemeId.ATELIER.key)),
         animations = p.getBoolean(KEY_ANIM, true),
         animationStyle = AnimationStyle.fromKey(p.getString(KEY_ANIM_STYLE, AnimationStyle.SPRING.key)),
+        thinkingAnimStyle = ThinkingAnimStyle.fromKey(p.getString(KEY_THINKING_STYLE, ThinkingAnimStyle.SCANNER.key)),
         showBeadIndex = p.getBoolean(KEY_BEAD_INDEX, true),
         showBigRoad = p.getBoolean(KEY_BIG_ROAD, true),
         showBeadPlate = p.getBoolean(KEY_BEAD_PLATE, true),
@@ -171,6 +179,7 @@ private fun saveSettings(ctx: Context, s: AppSettings) {
         .putString(KEY_THEME, s.themeId.key)
         .putBoolean(KEY_ANIM, s.animations)
         .putString(KEY_ANIM_STYLE, s.animationStyle.key)
+        .putString(KEY_THINKING_STYLE, s.thinkingAnimStyle.key)
         .putBoolean(KEY_BEAD_INDEX, s.showBeadIndex)
         .putBoolean(KEY_BIG_ROAD, s.showBigRoad)
         .putBoolean(KEY_BEAD_PLATE, s.showBeadPlate)
@@ -322,7 +331,7 @@ private fun TestLogicRoot() {
             scope.launch {
                 repeat(THINKING_STEPS.size) { idx ->
                     thinkingStep = idx
-                    delay(460L)
+                    delay(500L)
                 }
                 prediction = PredictionEngine.predict(tokens.map { it.name })
                 resultKey += 1
@@ -419,6 +428,7 @@ private fun TestLogicRoot() {
                                 errorText = errorText,
                                 isThinking = isThinking,
                                 thinkingStep = thinkingStep,
+                                thinkingAnimStyle = settings.thinkingAnimStyle,
                                 stats = stats,
                                 resultStyle = settings.resultStyle,
                                 resultHeight = settings.resultHeight,
@@ -828,18 +838,433 @@ private fun resultStageHeight(style: ResultStyle, height: ResultHeight, isTablet
     return when (height) {
         ResultHeight.COMPACT -> when (style) {
             ResultStyle.COMPACT -> if (isTablet) 66.dp else 62.dp
-            ResultStyle.SPLIT -> if (isTablet) 102.dp else 94.dp
-            ResultStyle.HERO, ResultStyle.CARDS -> if (isTablet) 108.dp else 98.dp
+            ResultStyle.SPLIT -> if (isTablet) 104.dp else 96.dp
+            ResultStyle.HERO, ResultStyle.CARDS -> if (isTablet) 110.dp else 102.dp
+            ResultStyle.EDITORIAL -> if (isTablet) 118.dp else 108.dp
+            ResultStyle.RING -> if (isTablet) 122.dp else 114.dp
+            ResultStyle.DASHBOARD -> if (isTablet) 128.dp else 118.dp
+            ResultStyle.SPOTLIGHT -> if (isTablet) 132.dp else 122.dp
         }
         ResultHeight.NORMAL -> when (style) {
             ResultStyle.COMPACT -> if (isTablet) 78.dp else 72.dp
-            ResultStyle.SPLIT -> if (isTablet) 118.dp else 108.dp
-            ResultStyle.HERO, ResultStyle.CARDS -> if (isTablet) 126.dp else 114.dp
+            ResultStyle.SPLIT -> if (isTablet) 122.dp else 112.dp
+            ResultStyle.HERO, ResultStyle.CARDS -> if (isTablet) 132.dp else 120.dp
+            ResultStyle.EDITORIAL -> if (isTablet) 138.dp else 128.dp
+            ResultStyle.RING -> if (isTablet) 144.dp else 134.dp
+            ResultStyle.DASHBOARD -> if (isTablet) 150.dp else 138.dp
+            ResultStyle.SPOTLIGHT -> if (isTablet) 154.dp else 142.dp
         }
         ResultHeight.TALL -> when (style) {
             ResultStyle.COMPACT -> if (isTablet) 94.dp else 86.dp
-            ResultStyle.SPLIT -> if (isTablet) 140.dp else 126.dp
-            ResultStyle.HERO, ResultStyle.CARDS -> if (isTablet) 150.dp else 136.dp
+            ResultStyle.SPLIT -> if (isTablet) 144.dp else 130.dp
+            ResultStyle.HERO, ResultStyle.CARDS -> if (isTablet) 156.dp else 144.dp
+            ResultStyle.EDITORIAL -> if (isTablet) 164.dp else 152.dp
+            ResultStyle.RING -> if (isTablet) 168.dp else 156.dp
+            ResultStyle.DASHBOARD -> if (isTablet) 174.dp else 160.dp
+            ResultStyle.SPOTLIGHT -> if (isTablet) 180.dp else 166.dp
+        }
+    }
+}
+
+@Composable
+private fun ThinkingVisualView(
+    palette: AppPalette,
+    style: ThinkingAnimStyle,
+    stepText: String,
+    stepIndex: Int,
+    animate: Boolean,
+    compact: Boolean = false
+) {
+    val infinite = rememberInfiniteTransition(label = "thinking")
+    val phaseLinear by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "linear"
+    )
+    val phaseWave by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "wave"
+    )
+    val tLin = if (animate) phaseLinear else 0.45f
+    val tWave = if (animate) phaseWave else 0.6f
+
+    when (style) {
+        ThinkingAnimStyle.PULSE -> {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
+            ) {
+                Canvas(modifier = Modifier.size(if (compact) 32.dp else 40.dp)) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val maxR = size.minDimension / 2f
+                    val colors = listOf(palette.low, palette.high, palette.accent)
+                    colors.forEachIndexed { idx, col ->
+                        val p = ((tLin + idx * 0.33f) % 1f)
+                        drawCircle(
+                            color = col.copy(alpha = (1f - p) * 0.85f),
+                            radius = maxR * (0.28f + 0.72f * p),
+                            center = center,
+                            style = Stroke(width = 2.5.dp.toPx())
+                        )
+                    }
+                    drawCircle(color = palette.accent, radius = maxR * 0.22f, center = center)
+                }
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    Text(
+                        text = stepText,
+                        color = palette.text,
+                        fontSize = if (compact) 11.sp else 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = palette.fontFamily,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!compact) {
+                        Text(
+                            text = "Đang đồng bộ chuỗi phiên & bệt hiện tại",
+                            color = palette.textMuted,
+                            fontSize = 10.sp,
+                            fontFamily = palette.fontFamily,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        ThinkingAnimStyle.MATRIX -> {
+            val baseHeights = listOf(0.45f, 0.82f, 0.58f, 1f, 0.72f, 0.9f, 0.54f, 0.85f, 0.42f)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
+            ) {
+                Row(
+                    modifier = Modifier.height(if (compact) 24.dp else 34.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    baseHeights.forEachIndexed { i, base ->
+                        val localPhase = ((tLin + i * 0.11f) % 1f)
+                        val pulse = if (localPhase < 0.5f) localPhase * 2f else (1f - localPhase) * 2f
+                        val frac = (0.28f + base * 0.72f * (0.4f + 0.6f * pulse)).coerceIn(0.25f, 1f)
+                        val col = when (i % 3) {
+                            0 -> palette.low
+                            1 -> palette.accent
+                            else -> palette.high
+                        }
+                        Box(
+                            modifier = Modifier
+                                .width(5.dp)
+                                .fillMaxHeight(frac)
+                                .clip(CircleShape)
+                                .background(col)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    Text(
+                        text = stepText,
+                        color = palette.text,
+                        fontSize = if (compact) 11.sp else 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = palette.fontFamily,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!compact) {
+                        Text(
+                            text = "Quét mẫu L/H theo tần suất",
+                            color = palette.textMuted,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        ThinkingAnimStyle.ORBIT -> {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
+            ) {
+                val shiftDp = ((tWave * 2f - 1f) * 18f).dp
+                Box(
+                    modifier = Modifier
+                        .width(62.dp)
+                        .height(34.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .height(20.dp)
+                            .clip(CircleShape)
+                            .border(1.dp, palette.border, CircleShape)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .offset(x = shiftDp)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(palette.low),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "L",
+                            color = palette.lowText,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .offset(x = -shiftDp)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(palette.high),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "H",
+                            color = palette.highText,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f, fill = false)) {
+                    Text(
+                        text = stepText,
+                        color = palette.text,
+                        fontSize = if (compact) 11.sp else 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = palette.fontFamily,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!compact) {
+                        Text(
+                            text = "Cân bằng hai nhánh L · H",
+                            color = palette.textMuted,
+                            fontSize = 10.sp,
+                            fontFamily = palette.fontFamily,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        ThinkingAnimStyle.TYPEWRITER -> {
+            val filled = (((stepIndex % 3) + 1) * 3).coerceAtMost(10)
+            val bar = "█".repeat(filled) + "░".repeat(10 - filled)
+            val cursorVisible = !animate || tLin < 0.55f
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.gridBg)
+                    .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 9.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = ">",
+                        color = palette.accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = stepText,
+                        color = palette.text,
+                        fontSize = if (compact) 11.sp else 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(7.dp)
+                            .height(13.dp)
+                            .background(if (cursorVisible) palette.accent else Color.Transparent)
+                    )
+                }
+                if (!compact) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "[$bar]",
+                            color = palette.lowTop,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(
+                            text = "${min(99, (stepIndex + 1) * 31)}%",
+                            color = palette.textMuted,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+        }
+
+        ThinkingAnimStyle.SHIMMER -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.gridBg)
+                    .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 9.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "L --%",
+                        color = palette.lowTop.copy(alpha = 0.65f),
+                        fontSize = if (compact) 13.sp else 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = stepText,
+                        color = palette.text,
+                        fontSize = if (compact) 11.sp else 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = palette.fontFamily,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp),
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "--% H",
+                        color = palette.highTop.copy(alpha = 0.65f),
+                        fontSize = if (compact) 13.sp else 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                if (!compact) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(palette.surface)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(0.45f)
+                                .offset(x = ((tWave * 130f).dp))
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(palette.low, palette.accent, palette.high)
+                                    )
+                                )
+                        )
+                    }
+                }
+            }
+        }
+
+        ThinkingAnimStyle.SCANNER -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    repeat(3) { i ->
+                        val p = ((tLin + i * 0.22f) % 1f)
+                        val dotAlpha = if (animate) (0.3f + 0.7f * (1f - kotlin.math.abs(p - 0.5f) * 2f)) else 0.85f
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .alpha(dotAlpha)
+                                .clip(CircleShape)
+                                .background(palette.accent)
+                        )
+                    }
+                    Text(
+                        text = stepText,
+                        color = palette.text,
+                        fontSize = if (compact) 11.sp else 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = palette.fontFamily,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.92f)
+                        .height(if (compact) 7.dp else 11.dp)
+                        .clip(CircleShape)
+                        .background(palette.gridBg)
+                        .border(1.dp, palette.border, CircleShape)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(0.42f)
+                            .offset(x = (tWave * 140f).dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        palette.accent,
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                }
+            }
         }
     }
 }
@@ -851,6 +1276,7 @@ private fun ResultStageView(
     errorText: String?,
     isThinking: Boolean,
     thinkingStep: Int,
+    thinkingAnimStyle: ThinkingAnimStyle,
     stats: HistoryStats,
     resultStyle: ResultStyle,
     resultHeight: ResultHeight,
@@ -887,8 +1313,25 @@ private fun ResultStageView(
     }
 
     val isReady = stats.total >= PredictionEngine.MIN_SESSIONS
+    val lLeads = prediction != null && !isThinking && prediction.firstPercent > prediction.secondPercent
+    val hLeads = prediction != null && !isThinking && prediction.secondPercent > prediction.firstPercent
+    val delta = if (prediction != null) kotlin.math.abs(prediction.firstPercent - prediction.secondPercent) else 0
+    val stepText = THINKING_STEPS[thinkingStep % THINKING_STEPS.size]
+
+    val verdictLabel = when {
+        isThinking -> stepText
+        errorText != null -> errorText
+        prediction != null -> when {
+            lLeads -> "Ưu tiên L · chênh +$delta%"
+            hLeads -> "Ưu tiên H · chênh +$delta%"
+            else -> "Cân bằng 50 / 50"
+        }
+        isReady -> "Đủ 10 phiên · Nhấn Dự đoán"
+        else -> "Cần thêm ${PredictionEngine.MIN_SESSIONS - stats.total} phiên"
+    }
+
     val statusText = when {
-        isThinking -> THINKING_STEPS[thinkingStep]
+        isThinking -> stepText
         errorText != null -> errorText
         prediction != null -> "Tỷ lệ dự đoán tiếp theo"
         isReady -> "Đủ 10 phiên · Nhấn Dự đoán"
@@ -911,12 +1354,13 @@ private fun ResultStageView(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Tổng ${stats.total}  ·  ${stats.lowCount}L/${stats.highCount}H  ·  Bệt ${stats.maxLowStreak}/${stats.maxHighStreak}",
+                text = "Tổng ${stats.total}  ·  ${stats.lowCount}L/${stats.highCount}H  ·  Bệt ${stats.maxLowStreak}/${stats.maxHighStreak}  ·  Rồng ${stats.dragonRuns}",
                 color = palette.textMuted,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = streakText,
@@ -941,341 +1385,763 @@ private fun ResultStageView(
             .background(palette.surface)
             .border(1.dp, palette.border, cardShape)
     ) {
-        when (resultStyle) {
-            ResultStyle.COMPACT -> {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            scaleX = popScale.value
-                            scaleY = popScale.value
-                        }
-                        .padding(horizontal = if (isTablet) 22.dp else 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = if (prediction != null && !isThinking) "L ${prediction.firstText}" else "L --%",
-                        color = if (prediction != null && !isThinking) palette.lowTop else palette.textSubtle,
-                        fontSize = if (isTablet) 28.sp else 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace,
-                        maxLines = 1
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = statusText,
-                            color = if (isThinking) palette.accent else if (errorText != null) palette.highTop else palette.textMuted,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFamily = palette.fontFamily,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        ResultGaugeBar(palette, prediction, isThinking, thinkingStep, isReady, lowRatio, progress, 10.dp)
-                    }
-                    Text(
-                        text = if (prediction != null && !isThinking) "${prediction.secondText} H" else "--% H",
-                        color = if (prediction != null && !isThinking) palette.highTop else palette.textSubtle,
-                        fontSize = if (isTablet) 28.sp else 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = FontFamily.Monospace,
-                        maxLines = 1
-                    )
-                }
+        if (isThinking) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isTablet) 22.dp else 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ThinkingVisualView(
+                    palette = palette,
+                    style = thinkingAnimStyle,
+                    stepText = stepText,
+                    stepIndex = thinkingStep,
+                    animate = animate,
+                    compact = resultStyle == ResultStyle.COMPACT
+                )
             }
-
-            ResultStyle.SPLIT -> {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            scaleX = popScale.value
-                            scaleY = popScale.value
-                        }
-                        .padding(horizontal = if (isTablet) 22.dp else 14.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.Center
-                ) {
+            if (resultStyle != ResultStyle.COMPACT) footerStrip()
+        } else {
+            when (resultStyle) {
+                ResultStyle.COMPACT -> {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("L · Thấp", color = palette.lowTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
-                        Text(
-                            text = statusText,
-                            color = if (isThinking) palette.accent else if (errorText != null) palette.highTop else palette.textMuted,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFamily = palette.fontFamily,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text("H · Cao", color = palette.highTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.gridBg)
-                            .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = popScale.value
+                                scaleY = popScale.value
+                            }
+                            .padding(horizontal = if (isTablet) 22.dp else 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (isThinking) {
-                            val barFrac = 0.42f
-                            val barOffset = (thinkingStep % 3) * 0.29f
+                        Text(
+                            text = if (prediction != null) "L ${prediction.firstText}" else "L --%",
+                            color = if (prediction != null) palette.lowTop else palette.textSubtle,
+                            fontSize = if (isTablet) 28.sp else 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = verdictLabel,
+                                color = if (errorText != null) palette.highTop else palette.textMuted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = palette.fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            ResultGaugeBar(palette, prediction, false, thinkingStep, isReady, lowRatio, progress, 10.dp)
+                        }
+                        Text(
+                            text = if (prediction != null) "${prediction.secondText} H" else "--% H",
+                            color = if (prediction != null) palette.highTop else palette.textSubtle,
+                            fontSize = if (isTablet) 28.sp else 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                ResultStyle.SPOTLIGHT -> {
+                    val leadColor = when {
+                        lLeads -> palette.low
+                        hLeads -> palette.high
+                        else -> palette.accent
+                    }
+                    val leadSoft = when {
+                        lLeads -> palette.lowSoft
+                        hLeads -> palette.highSoft
+                        else -> palette.gridBg
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = popScale.value
+                                scaleY = popScale.value
+                            }
+                            .padding(horizontal = if (isTablet) 24.dp else 14.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = prediction?.firstText ?: "--%",
+                                    color = if (prediction != null) palette.lowTop else palette.textSubtle,
+                                    fontSize = if (isTablet) 42.sp else 32.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Column {
+                                    Text("L · THẤP", color = palette.lowTop, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = palette.fontFamily)
+                                    Text("${stats.lowCount} lần · bệt ${stats.maxLowStreak}", color = palette.textMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                }
+                            }
+
+                            if (isTablet) {
+                                Column(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(leadSoft)
+                                        .border(1.dp, if (prediction != null || errorText != null) leadColor else palette.border, RoundedCornerShape(10.dp))
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = verdictLabel,
+                                        color = if (errorText != null) palette.highTop else if (prediction != null) leadColor else palette.text,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = palette.fontFamily
+                                    )
+                                    Text(
+                                        text = if (prediction != null) "Tính từ ${stats.total} phiên" else "Sẵn sàng ${progressRatioInt(stats.total)}%",
+                                        color = palette.textMuted,
+                                        fontSize = 10.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text("H · CAO", color = palette.highTop, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = palette.fontFamily)
+                                    Text("${stats.highCount} lần · bệt ${stats.maxHighStreak}", color = palette.textMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                }
+                                Text(
+                                    text = prediction?.secondText ?: "--%",
+                                    color = if (prediction != null) palette.highTop else palette.textSubtle,
+                                    fontSize = if (isTablet) 42.sp else 32.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+
+                        if (!isTablet) {
+                            Text(
+                                text = verdictLabel,
+                                color = if (errorText != null) palette.highTop else if (prediction != null) leadColor else palette.textMuted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = palette.fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        ResultGaugeBar(palette, prediction, false, thinkingStep, isReady, lowRatio, progress, if (isTablet) 20.dp else 16.dp)
+                    }
+                    footerStrip()
+                }
+
+                ResultStyle.DASHBOARD -> {
+                    val lowShare = if (stats.total > 0) ((stats.lowCount * 100f) / stats.total).roundToInt() else 0
+                    val highShare = if (stats.total > 0) 100 - lowShare else 0
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = popScale.value
+                                scaleY = popScale.value
+                            }
+                            .padding(horizontal = if (isTablet) 16.dp else 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(palette.lowSoft)
+                                .border(if (lLeads) 2.dp else 1.dp, if (lLeads) palette.low else palette.border, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("L · THẤP", color = palette.lowTop, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = palette.fontFamily)
+                                Text("${stats.lowCount}/${stats.total}", color = palette.textMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                            }
+                            Text(
+                                text = prediction?.firstText ?: "--%",
+                                color = if (prediction != null) palette.lowTop else palette.textSubtle,
+                                fontSize = if (isTablet) 34.sp else 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(7.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.gridBg)
+                            ) {
+                                val fill = (if (prediction != null) prediction.firstPercent else lowShare) / 100f
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(fill.coerceIn(0f, 1f))
+                                        .clip(CircleShape)
+                                        .background(palette.low)
+                                )
+                            }
+                        }
+
+                        if (isTablet) {
+                            Column(
+                                modifier = Modifier
+                                    .width(176.dp)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.gridBg)
+                                    .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                Text("TRẠNG THÁI", color = palette.textSubtle, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                                Text(
+                                    text = verdictLabel,
+                                    color = if (errorText != null) palette.highTop else if (lLeads) palette.lowTop else if (hLeads) palette.highTop else palette.accent,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = palette.fontFamily,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2
+                                )
+                                Text(
+                                    text = "Bệt ${stats.maxLowStreak}/${stats.maxHighStreak} · Rồng ${stats.dragonRuns}",
+                                    color = palette.textMuted,
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(palette.highSoft)
+                                .border(if (hLeads) 2.dp else 1.dp, if (hLeads) palette.high else palette.border, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("${stats.highCount}/${stats.total}", color = palette.textMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                Text("H · CAO", color = palette.highTop, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, fontFamily = palette.fontFamily)
+                            }
+                            Text(
+                                text = prediction?.secondText ?: "--%",
+                                color = if (prediction != null) palette.highTop else palette.textSubtle,
+                                fontSize = if (isTablet) 34.sp else 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(7.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.gridBg),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                val fill = (if (prediction != null) prediction.secondPercent else highShare) / 100f
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(fill.coerceIn(0f, 1f))
+                                        .clip(CircleShape)
+                                        .background(palette.high)
+                                )
+                            }
+                        }
+                    }
+                    footerStrip()
+                }
+
+                ResultStyle.RING -> {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = popScale.value
+                                scaleY = popScale.value
+                            }
+                            .padding(horizontal = if (isTablet) 24.dp else 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(Modifier.size(8.dp).clip(CircleShape).background(palette.low))
+                                Text("L · Thấp", color = palette.lowTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                            }
+                            Text(
+                                text = prediction?.firstText ?: "--%",
+                                color = if (prediction != null) palette.lowTop else palette.textSubtle,
+                                fontSize = if (isTablet) 40.sp else 30.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text("${stats.lowCount} phiên · bệt ${stats.maxLowStreak}", color = palette.textMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                        }
+
+                        Box(
+                            modifier = Modifier.size(if (isTablet) 90.dp else 78.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val sweepColor = if (prediction != null) palette.low else if (isReady) palette.accent else palette.textSubtle
+                            val trackColor = if (prediction != null) palette.high else palette.border
+                            val sweepDeg = 360f * lowRatio.coerceIn(0f, 1f)
+                            Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                                val strokePx = 9.dp.toPx()
+                                drawArc(
+                                    color = trackColor,
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                )
+                                drawArc(
+                                    color = sweepColor,
+                                    startAngle = -90f,
+                                    sweepAngle = sweepDeg,
+                                    useCenter = false,
+                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = when {
+                                        errorText != null -> "!"
+                                        prediction != null -> if (delta == 0) "50/50" else "+$delta%"
+                                        else -> "${stats.total}/10"
+                                    },
+                                    color = when {
+                                        errorText != null -> palette.highTop
+                                        lLeads -> palette.lowTop
+                                        hLeads -> palette.highTop
+                                        prediction != null -> palette.accent
+                                        else -> palette.text
+                                    },
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = when {
+                                        prediction == null -> "Tiến độ"
+                                        lLeads -> "L dẫn"
+                                        hLeads -> "H dẫn"
+                                        else -> "Bằng"
+                                    },
+                                    color = palette.textSubtle,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = palette.fontFamily
+                                )
+                            }
+                        }
+
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("H · Cao", color = palette.highTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                                Box(Modifier.size(8.dp).clip(CircleShape).background(palette.high))
+                            }
+                            Text(
+                                text = prediction?.secondText ?: "--%",
+                                color = if (prediction != null) palette.highTop else palette.textSubtle,
+                                fontSize = if (isTablet) 40.sp else 30.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text("${stats.highCount} phiên · bệt ${stats.maxHighStreak}", color = palette.textMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                        }
+                    }
+                    footerStrip()
+                }
+
+                ResultStyle.EDITORIAL -> {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = popScale.value
+                                scaleY = popScale.value
+                            }
+                            .padding(horizontal = if (isTablet) 26.dp else 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "THÔNG BÁO DỰ ĐOÁN",
+                                color = palette.textSubtle,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = palette.fontFamily
+                            )
+                            Text(
+                                text = verdictLabel,
+                                color = if (errorText != null) palette.highTop else if (lLeads) palette.lowTop else if (hLeads) palette.highTop else palette.accent,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = palette.fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        HorizontalDivider(thickness = 1.dp, color = palette.border)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Thấp (L)", color = palette.lowTop, fontSize = if (isTablet) 13.sp else 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                                Text(
+                                    text = prediction?.firstText ?: "--%",
+                                    color = if (prediction != null) palette.lowTop else palette.textSubtle,
+                                    fontSize = if (isTablet) 42.sp else 32.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(38.dp)
+                                    .background(palette.border)
+                            )
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = prediction?.secondText ?: "--%",
+                                    color = if (prediction != null) palette.highTop else palette.textSubtle,
+                                    fontSize = if (isTablet) 42.sp else 32.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text("Cao (H)", color = palette.highTop, fontSize = if (isTablet) 13.sp else 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                            }
+                        }
+                    }
+                    footerStrip()
+                }
+
+                ResultStyle.SPLIT -> {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = popScale.value
+                                scaleY = popScale.value
+                            }
+                            .padding(horizontal = if (isTablet) 22.dp else 14.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("L · Thấp (${stats.lowCount})", color = palette.lowTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                            Text(
+                                text = verdictLabel,
+                                color = if (errorText != null) palette.highTop else palette.textMuted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = palette.fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text("(${stats.highCount}) H · Cao", color = palette.highTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(palette.gridBg)
+                                .border(1.dp, palette.border, RoundedCornerShape(12.dp))
+                        ) {
+                            if (prediction != null) {
+                                Row(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .weight(max(0.05f, lowRatio))
+                                            .background(palette.low)
+                                            .padding(horizontal = 14.dp),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        Text(
+                                            text = prediction.firstText,
+                                            color = palette.lowText,
+                                            fontSize = if (isTablet) 24.sp else 20.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .weight(max(0.05f, 1f - lowRatio))
+                                            .background(palette.high)
+                                            .padding(horizontal = 14.dp),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        Text(
+                                            text = prediction.secondText,
+                                            color = palette.highText,
+                                            fontSize = if (isTablet) 24.sp else 20.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("L --%", color = palette.textSubtle, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                    Text("${progressRatioInt(stats.total)}% sẵn sàng", color = palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                    Text("--% H", color = palette.textSubtle, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                }
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxHeight()
-                                    .fillMaxWidth(barFrac)
-                                    .offset(x = (barOffset * 180).dp)
-                                    .background(palette.accent)
+                                    .width(2.dp)
+                                    .align(Alignment.Center)
+                                    .background(Color(0x70000000))
                             )
-                        } else if (prediction != null) {
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .weight(max(0.05f, lowRatio))
-                                        .background(palette.low)
-                                        .padding(horizontal = 14.dp),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    Text(
-                                        text = prediction.firstText,
-                                        color = palette.lowText,
-                                        fontSize = if (isTablet) 24.sp else 20.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .weight(max(0.05f, 1f - lowRatio))
-                                        .background(palette.high)
-                                        .padding(horizontal = 14.dp),
-                                    contentAlignment = Alignment.CenterEnd
-                                ) {
-                                    Text(
-                                        text = prediction.secondText,
-                                        color = palette.highText,
-                                        fontSize = if (isTablet) 24.sp else 20.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("L --%", color = palette.textSubtle, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                                Text("${(progressRatioInt(stats.total))}% sẵn sàng", color = palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                                Text("--% H", color = palette.textSubtle, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                            }
                         }
-                        Box(
+                    }
+                    footerStrip()
+                }
+
+                ResultStyle.CARDS -> {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = popScale.value
+                                scaleY = popScale.value
+                            }
+                            .padding(horizontal = if (isTablet) 18.dp else 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
                             modifier = Modifier
+                                .weight(1f)
                                 .fillMaxHeight()
-                                .width(2.dp)
-                                .align(Alignment.Center)
-                                .background(Color(0x70000000))
-                        )
-                    }
-                }
-                footerStrip()
-            }
-
-            ResultStyle.CARDS -> {
-                val lLeads = prediction != null && !isThinking && prediction.firstPercent > prediction.secondPercent
-                val hLeads = prediction != null && !isThinking && prediction.secondPercent > prediction.firstPercent
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            scaleX = popScale.value
-                            scaleY = popScale.value
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(palette.lowSoft)
+                                .border(if (lLeads) 2.dp else 1.dp, if (lLeads) palette.low else palette.border, RoundedCornerShape(12.dp))
+                                .padding(horizontal = if (isTablet) 18.dp else 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text("L · Thấp", color = palette.lowTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                                Text(
+                                    text = if (lLeads) "Cao hơn +$delta%" else "${stats.lowCount} phiên",
+                                    color = palette.textMuted,
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                            Text(
+                                text = prediction?.firstText ?: "--%",
+                                color = if (prediction != null) palette.lowTop else palette.textSubtle,
+                                fontSize = if (isTablet) 36.sp else 28.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
                         }
-                        .padding(horizontal = if (isTablet) 18.dp else 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(palette.highSoft)
+                                .border(if (hLeads) 2.dp else 1.dp, if (hLeads) palette.high else palette.border, RoundedCornerShape(12.dp))
+                                .padding(horizontal = if (isTablet) 18.dp else 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = prediction?.secondText ?: "--%",
+                                color = if (prediction != null) palette.highTop else palette.textSubtle,
+                                fontSize = if (isTablet) 36.sp else 28.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("H · Cao", color = palette.highTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
+                                Text(
+                                    text = if (errorText != null) "Thiếu phiên" else if (hLeads) "Cao hơn +$delta%" else "${stats.highCount} phiên",
+                                    color = palette.textMuted,
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                    }
+                    footerStrip()
+                }
+
+                ResultStyle.HERO -> {
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.lowSoft)
-                            .border(if (lLeads) 2.dp else 1.dp, if (lLeads) palette.low else palette.border, RoundedCornerShape(12.dp))
-                            .padding(horizontal = if (isTablet) 18.dp else 12.dp),
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = popScale.value
+                                scaleY = popScale.value
+                            }
+                            .padding(horizontal = if (isTablet) 24.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(if (isTablet) 20.dp else 12.dp)
                     ) {
-                        Column {
-                            Text("L · Thấp", color = palette.lowTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
-                            Text(
-                                text = if (isThinking) "Đang tính..." else if (lLeads) "Cao hơn" else " ",
-                                color = palette.textMuted,
-                                fontSize = 10.sp,
-                                fontFamily = palette.fontFamily
-                            )
-                        }
-                        Text(
-                            text = if (prediction != null && !isThinking) prediction.firstText else "--%",
-                            color = if (prediction != null && !isThinking) palette.lowTop else palette.textSubtle,
-                            fontSize = if (isTablet) 36.sp else 28.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.highSoft)
-                            .border(if (hLeads) 2.dp else 1.dp, if (hLeads) palette.high else palette.border, RoundedCornerShape(12.dp))
-                            .padding(horizontal = if (isTablet) 18.dp else 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = if (prediction != null && !isThinking) prediction.secondText else "--%",
-                            color = if (prediction != null && !isThinking) palette.highTop else palette.textSubtle,
-                            fontSize = if (isTablet) 36.sp else 28.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("H · Cao", color = palette.highTop, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = palette.fontFamily)
-                            Text(
-                                text = if (errorText != null) "Thiếu phiên" else if (hLeads) "Cao hơn" else " ",
-                                color = palette.textMuted,
-                                fontSize = 10.sp,
-                                fontFamily = palette.fontFamily
-                            )
-                        }
-                    }
-                }
-                footerStrip()
-            }
-
-            ResultStyle.HERO -> {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            scaleX = popScale.value
-                            scaleY = popScale.value
-                        }
-                        .padding(horizontal = if (isTablet) 24.dp else 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (isTablet) 20.dp else 12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.width(if (isTablet) 144.dp else 86.dp),
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Column(
+                            modifier = Modifier.width(if (isTablet) 144.dp else 86.dp),
+                            horizontalAlignment = Alignment.Start
                         ) {
-                            Box(Modifier.size(8.dp).clip(CircleShape).background(palette.low))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(Modifier.size(8.dp).clip(CircleShape).background(palette.low))
+                                Text(
+                                    text = if (isTablet && lLeads) "L · Cao hơn" else "L · Thấp",
+                                    color = if (lLeads) palette.lowTop else palette.textMuted,
+                                    fontSize = if (isTablet) 12.sp else 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = palette.fontFamily,
+                                    maxLines = 1
+                                )
+                            }
                             Text(
-                                text = if (isTablet && prediction != null && !isThinking && prediction.firstPercent > prediction.secondPercent)
-                                    "L · Cao hơn" else "L · Thấp",
-                                color = if (prediction != null && !isThinking && prediction.firstPercent > prediction.secondPercent)
-                                    palette.lowTop else palette.textMuted,
-                                fontSize = if (isTablet) 12.sp else 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFamily = palette.fontFamily,
+                                text = prediction?.firstText ?: "--%",
+                                color = if (prediction != null) palette.lowTop else palette.textSubtle,
+                                fontSize = if (isTablet) 42.sp else 30.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace,
                                 maxLines = 1
                             )
                         }
-                        Text(
-                            text = if (prediction != null && !isThinking) prediction.firstText else "--%",
-                            color = if (prediction != null && !isThinking) palette.lowTop else palette.textSubtle,
-                            fontSize = if (isTablet) 42.sp else 30.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace,
-                            maxLines = 1
-                        )
-                    }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = statusText,
-                            color = when {
-                                isThinking -> palette.accent
-                                errorText != null -> palette.highTop
-                                else -> palette.textMuted
-                            },
-                            fontSize = if (isTablet) 12.sp else 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFamily = palette.fontFamily,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        ResultGaugeBar(
-                            palette = palette,
-                            prediction = prediction,
-                            isThinking = isThinking,
-                            thinkingStep = thinkingStep,
-                            isReady = isReady,
-                            lowRatio = lowRatio,
-                            progress = progress,
-                            barHeight = if (isTablet) 18.dp else 14.dp
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.width(if (isTablet) 144.dp else 86.dp),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = if (isTablet && prediction != null && !isThinking && prediction.secondPercent > prediction.firstPercent)
-                                    "Cao hơn · H" else "H · Cao",
-                                color = if (prediction != null && !isThinking && prediction.secondPercent > prediction.firstPercent)
-                                    palette.highTop else palette.textMuted,
-                                fontSize = if (isTablet) 12.sp else 10.sp,
+                                text = statusText,
+                                color = if (errorText != null) palette.highTop else palette.textMuted,
+                                fontSize = if (isTablet) 12.sp else 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 fontFamily = palette.fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            ResultGaugeBar(
+                                palette = palette,
+                                prediction = prediction,
+                                isThinking = false,
+                                thinkingStep = thinkingStep,
+                                isReady = isReady,
+                                lowRatio = lowRatio,
+                                progress = progress,
+                                barHeight = if (isTablet) 18.dp else 14.dp
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier.width(if (isTablet) 144.dp else 86.dp),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = if (isTablet && hLeads) "Cao hơn · H" else "H · Cao",
+                                    color = if (hLeads) palette.highTop else palette.textMuted,
+                                    fontSize = if (isTablet) 12.sp else 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = palette.fontFamily,
+                                    maxLines = 1
+                                )
+                                Box(Modifier.size(8.dp).clip(CircleShape).background(palette.high))
+                            }
+                            Text(
+                                text = prediction?.secondText ?: "--%",
+                                color = if (prediction != null) palette.highTop else palette.textSubtle,
+                                fontSize = if (isTablet) 42.sp else 30.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace,
                                 maxLines = 1
                             )
-                            Box(Modifier.size(8.dp).clip(CircleShape).background(palette.high))
                         }
-                        Text(
-                            text = if (prediction != null && !isThinking) prediction.secondText else "--%",
-                            color = if (prediction != null && !isThinking) palette.highTop else palette.textSubtle,
-                            fontSize = if (isTablet) 42.sp else 30.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace,
-                            maxLines = 1
-                        )
                     }
+                    footerStrip()
                 }
-                footerStrip()
             }
         }
     }
@@ -2102,7 +2968,7 @@ private fun SettingsScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Theme (9)", "Bố cục", "Style", "Mở app & Icon").forEachIndexed { idx, label ->
+            listOf("Theme (14)", "Bố cục", "Style", "Mở app & Icon").forEachIndexed { idx, label ->
                 val active = subTab == idx
                 Box(
                     modifier = Modifier
@@ -2140,7 +3006,7 @@ private fun SettingsScreen(
             ) {
                 Text(
                     text = when (subTab) {
-                        0 -> "Chọn giao diện (9 theme)"
+                        0 -> "Chọn giao diện (14 theme)"
                         1 -> "Bố cục & Kích thước"
                         2 -> "Style hiển thị"
                         else -> "Mở app & Icon APK"
@@ -2267,7 +3133,7 @@ private fun SettingsScreen(
 
                 2 -> {
                     SettingsCard(palette) {
-                        OptionRow(palette, "Style tỷ lệ dự đoán", ResultStyle.entries, settings.resultStyle, { it.label }) {
+                        OptionGrid(palette, "Style tỷ lệ dự đoán (8 kiểu)", ResultStyle.entries, settings.resultStyle, 4, { it.label }) {
                             onChange(settings.copy(resultStyle = it))
                         }
                         HorizontalDivider(thickness = 1.dp, color = palette.border)
@@ -2291,6 +3157,41 @@ private fun SettingsScreen(
                         HorizontalDivider(thickness = 1.dp, color = palette.border)
                         ToggleItem(palette, "Giả lập thinking (mô phỏng suy nghĩ)", settings.simulateThinking) {
                             onChange(settings.copy(simulateThinking = it))
+                        }
+                        HorizontalDivider(thickness = 1.dp, color = palette.border)
+                        OptionGrid(palette, "Style animation thinking (6 kiểu)", ThinkingAnimStyle.entries, settings.thinkingAnimStyle, 3, { it.label }) {
+                            onChange(settings.copy(thinkingAnimStyle = it))
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Xem trước animation thinking đang chọn",
+                                color = palette.textMuted,
+                                fontSize = 11.sp,
+                                fontFamily = palette.fontFamily
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(74.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(palette.gridBg)
+                                    .border(1.dp, palette.border, RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                ThinkingVisualView(
+                                    palette = palette,
+                                    style = settings.thinkingAnimStyle,
+                                    stepText = "Đang đối chiếu bệt & đuôi rồng...",
+                                    stepIndex = 1,
+                                    animate = effectiveAnimations
+                                )
+                            }
                         }
                         HorizontalDivider(thickness = 1.dp, color = palette.border)
                         ToggleItem(palette, "Hiển thị số thứ tự trên hạt", settings.showBeadIndex) {
@@ -2453,6 +3354,65 @@ private fun <T> OptionRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> OptionGrid(
+    palette: AppPalette,
+    title: String,
+    options: List<T>,
+    selected: T,
+    columns: Int,
+    labelOf: (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Text(
+            text = title,
+            color = palette.text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = palette.fontFamily
+        )
+        options.chunked(columns).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                rowItems.forEach { opt ->
+                    val active = opt == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (active) palette.accent else palette.gridBg)
+                            .border(1.dp, if (active) palette.accent else palette.border, RoundedCornerShape(8.dp))
+                            .clickable { onSelect(opt) }
+                            .padding(vertical = 8.dp, horizontal = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = labelOf(opt),
+                            color = if (active) palette.accentText else palette.textMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = palette.fontFamily,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                repeat(columns - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }

@@ -14,7 +14,12 @@ enum class ThemeId(val key: String) {
     TOKYO("tokyo"),
     NORD("nord"),
     FOREST("forest"),
-    AMBER("amber");
+    AMBER("amber"),
+    DRACULA("dracula"),
+    OCEAN("ocean"),
+    ROSEWOOD("rosewood"),
+    PAPER("paper"),
+    CYBER("cyber");
 
     companion object {
         fun fromKey(key: String?): ThemeId = entries.firstOrNull { it.key == key } ?: ATELIER
@@ -55,12 +60,30 @@ enum class BoardRatio(val key: String, val label: String, val dragonWeight: Floa
 
 enum class ResultStyle(val key: String, val label: String) {
     HERO("hero", "Hero"),
+    SPOTLIGHT("spotlight", "Spotlight"),
+    DASHBOARD("dashboard", "Dashboard"),
+    RING("ring", "Vòng tròn"),
+    EDITORIAL("editorial", "Tối giản"),
     CARDS("cards", "Hai thẻ"),
     SPLIT("split", "Thanh đôi"),
     COMPACT("compact", "Thu gọn");
 
     companion object {
         fun fromKey(key: String?): ResultStyle = entries.firstOrNull { it.key == key } ?: HERO
+    }
+}
+
+enum class ThinkingAnimStyle(val key: String, val label: String) {
+    SCANNER("scanner", "Quét tia"),
+    PULSE("pulse", "Sóng radar"),
+    MATRIX("matrix", "Sóng cột"),
+    ORBIT("orbit", "Quỹ đạo L/H"),
+    TYPEWRITER("typewriter", "Terminal"),
+    SHIMMER("shimmer", "Ánh quét");
+
+    companion object {
+        fun fromKey(key: String?): ThinkingAnimStyle =
+            entries.firstOrNull { it.key == key } ?: SCANNER
     }
 }
 
@@ -202,6 +225,7 @@ data class AppSettings(
     val themeId: ThemeId = ThemeId.ATELIER,
     val animations: Boolean = true,
     val animationStyle: AnimationStyle = AnimationStyle.SPRING,
+    val thinkingAnimStyle: ThinkingAnimStyle = ThinkingAnimStyle.SCANNER,
     val showBeadIndex: Boolean = true,
     val showBigRoad: Boolean = true,
     val showBeadPlate: Boolean = true,
@@ -581,6 +605,186 @@ val AmberPalette = AppPalette(
     cardRadius = 10.dp
 )
 
+val DraculaPalette = AppPalette(
+    id = ThemeId.DRACULA,
+    name = "Dracula Velvet",
+    subtitle = "Tím đêm cổ điển",
+    description = "Tông mận tối Dracula: xanh băng (L), hồng neon (H) và tím oải hương.",
+    promptLabel = null,
+    forceNoMotion = false,
+    isLight = false,
+    bg = Color(0xFF1E1F29),
+    surface = Color(0xFF282A36),
+    border = Color(0xFF44475A),
+    text = Color(0xFFF8F8F2),
+    textMuted = Color(0xFFA4A9C6),
+    textSubtle = Color(0xFF6F7496),
+    accent = Color(0xFFBD93F9),
+    accentLip = Color(0xFF7C5CBF),
+    accentText = Color(0xFF14111E),
+    low = Color(0xFF8BE9FD),
+    lowTop = Color(0xFFB3F2FF),
+    lowLip = Color(0xFF22A3C2),
+    lowSoft = Color(0x288BE9FD),
+    lowText = Color(0xFF0A1B21),
+    high = Color(0xFFFF79C6),
+    highTop = Color(0xFFFFA3D8),
+    highLip = Color(0xFFBE3B88),
+    highSoft = Color(0x28FF79C6),
+    highText = Color(0xFF240919),
+    neutralBtn = Color(0xFF343746),
+    neutralLip = Color(0xFF15161F),
+    neutralText = Color(0xFFF8F8F2),
+    gridBg = Color(0xFF21222C),
+    gridLine = Color(0x24BD93F9),
+    fontFamily = FontFamily.SansSerif,
+    cardRadius = 14.dp
+)
+
+val OceanPalette = AppPalette(
+    id = ThemeId.OCEAN,
+    name = "Deep Ocean",
+    subtitle = "Đại dương sâu",
+    description = "Xanh hải vực mát mắt với aqua sáng (L), san hô (H) và xanh biển trời.",
+    promptLabel = null,
+    forceNoMotion = false,
+    isLight = false,
+    bg = Color(0xFF071521),
+    surface = Color(0xFF0D2234),
+    border = Color(0xFF1D3C56),
+    text = Color(0xFFEAF6FF),
+    textMuted = Color(0xFF82ADC9),
+    textSubtle = Color(0xFF4F7694),
+    accent = Color(0xFF38BDF8),
+    accentLip = Color(0xFF0284C7),
+    accentText = Color(0xFF061A28),
+    low = Color(0xFF22D3EE),
+    lowTop = Color(0xFF67E8F9),
+    lowLip = Color(0xFF0E7490),
+    lowSoft = Color(0x2622D3EE),
+    lowText = Color(0xFF042026),
+    high = Color(0xFFFB7185),
+    highTop = Color(0xFFFDA4AF),
+    highLip = Color(0xFFBE123C),
+    highSoft = Color(0x26FB7185),
+    highText = Color(0xFF25070C),
+    neutralBtn = Color(0xFF153147),
+    neutralLip = Color(0xFF081420),
+    neutralText = Color(0xFFE1F2FF),
+    gridBg = Color(0xFF0A1B2A),
+    gridLine = Color(0x2438BDF8),
+    fontFamily = FontFamily.SansSerif,
+    cardRadius = 14.dp
+)
+
+val RosewoodPalette = AppPalette(
+    id = ThemeId.ROSEWOOD,
+    name = "Rosewood Luxe",
+    subtitle = "Rượu vang & Vàng",
+    description = "Nền gỗ hồng trầm sang trọng: ngọc bích (L), hồng vàng (H) và champagne.",
+    promptLabel = null,
+    forceNoMotion = false,
+    isLight = false,
+    bg = Color(0xFF1A0E13),
+    surface = Color(0xFF26151C),
+    border = Color(0xFF452834),
+    text = Color(0xFFFBF1F4),
+    textMuted = Color(0xFFC49AA7),
+    textSubtle = Color(0xFF8B6370),
+    accent = Color(0xFFF5C26B),
+    accentLip = Color(0xFFB8832B),
+    accentText = Color(0xFF221604),
+    low = Color(0xFF34D399),
+    lowTop = Color(0xFF6EE7B7),
+    lowLip = Color(0xFF047857),
+    lowSoft = Color(0x2634D399),
+    lowText = Color(0xFF041E15),
+    high = Color(0xFFFB7185),
+    highTop = Color(0xFFFDA4AF),
+    highLip = Color(0xFFBE123C),
+    highSoft = Color(0x26FB7185),
+    highText = Color(0xFF25070C),
+    neutralBtn = Color(0xFF351E28),
+    neutralLip = Color(0xFF140B0F),
+    neutralText = Color(0xFFF6E7EC),
+    gridBg = Color(0xFF201218),
+    gridLine = Color(0x24F5C26B),
+    fontFamily = FontFamily.SansSerif,
+    cardRadius = 14.dp
+)
+
+val PaperPalette = AppPalette(
+    id = ThemeId.PAPER,
+    name = "Warm Paper",
+    subtitle = "Giấy sáng dịu",
+    description = "Nền giấy kem ấm áp ban ngày, xanh mòng két (L) và đất nung đậm (H).",
+    promptLabel = null,
+    forceNoMotion = false,
+    isLight = true,
+    bg = Color(0xFFF8F4EC),
+    surface = Color(0xFFFFFCF6),
+    border = Color(0xFFE2D9C8),
+    text = Color(0xFF221D16),
+    textMuted = Color(0xFF6B6050),
+    textSubtle = Color(0xFF948773),
+    accent = Color(0xFFB45309),
+    accentLip = Color(0xFF78350F),
+    accentText = Color(0xFFFFFFFF),
+    low = Color(0xFF0F766E),
+    lowTop = Color(0xFF115E59),
+    lowLip = Color(0xFF134E4A),
+    lowSoft = Color(0x1E0F766E),
+    lowText = Color(0xFFFFFFFF),
+    high = Color(0xFFC2410C),
+    highTop = Color(0xFF9A3412),
+    highLip = Color(0xFF7C2D12),
+    highSoft = Color(0x1EC2410C),
+    highText = Color(0xFFFFFFFF),
+    neutralBtn = Color(0xFFEAE2D3),
+    neutralLip = Color(0xFFBBAE96),
+    neutralText = Color(0xFF221D16),
+    gridBg = Color(0xFFFDF9F1),
+    gridLine = Color(0xFFE6DEC9),
+    fontFamily = FontFamily.SansSerif,
+    cardRadius = 13.dp
+)
+
+val CyberPalette = AppPalette(
+    id = ThemeId.CYBER,
+    name = "Synthwave Grid",
+    subtitle = "Tím điện neon",
+    description = "Vibe retro-futuristic với mint điện (L), magenta neon (H) và tím sáng.",
+    promptLabel = null,
+    forceNoMotion = false,
+    isLight = false,
+    bg = Color(0xFF0D0821),
+    surface = Color(0xFF181036),
+    border = Color(0xFF352269),
+    text = Color(0xFFF5F0FF),
+    textMuted = Color(0xFFA494CF),
+    textSubtle = Color(0xFF7260A3),
+    accent = Color(0xFFA855F7),
+    accentLip = Color(0xFF6B21A8),
+    accentText = Color(0xFFFFFFFF),
+    low = Color(0xFF2DD4BF),
+    lowTop = Color(0xFF5EEAD4),
+    lowLip = Color(0xFF0F766E),
+    lowSoft = Color(0x282DD4BF),
+    lowText = Color(0xFF04211D),
+    high = Color(0xFFF43F8E),
+    highTop = Color(0xFFFB71A8),
+    highLip = Color(0xFFBE123C),
+    highSoft = Color(0x28F43F8E),
+    highText = Color(0xFFFFFFFF),
+    neutralBtn = Color(0xFF251A4D),
+    neutralLip = Color(0xFF0B061C),
+    neutralText = Color(0xFFF0E8FF),
+    gridBg = Color(0xFF120C29),
+    gridLine = Color(0x26A855F7),
+    fontFamily = FontFamily.Monospace,
+    cardRadius = 12.dp
+)
+
 val ALL_PALETTES = listOf(
     AtelierPalette,
     CodexPalette,
@@ -590,7 +794,12 @@ val ALL_PALETTES = listOf(
     TokyoPalette,
     NordPalette,
     ForestPalette,
-    AmberPalette
+    AmberPalette,
+    DraculaPalette,
+    OceanPalette,
+    RosewoodPalette,
+    PaperPalette,
+    CyberPalette
 )
 
 fun paletteFor(id: ThemeId): AppPalette =
