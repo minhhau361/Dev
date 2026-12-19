@@ -76,6 +76,28 @@ export const THEMES: ThemeDefinition[] = [
       isMono: false,
     },
   },
+  {
+    id: 'lite',
+    name: 'Lite 60fps',
+    subtitle: 'Siêu nhẹ · Không animation',
+    description:
+      'Giao diện phẳng siêu nhẹ tối ưu 60fps: tắt hoàn toàn blur, glow và animation, giữ nguyên nút 3D rõ nét.',
+    forceNoMotion: true,
+    preview: {
+      bg: '#101418',
+      surface: '#181e24',
+      border: '#2c3642',
+      text: '#f1f5f9',
+      muted: '#94a3b8',
+      accent: '#eab308',
+      accentLip: '#a16207',
+      low: '#22c55e',
+      lowLip: '#15803d',
+      high: '#ef4444',
+      highLip: '#b91c1c',
+      isMono: false,
+    },
+  },
 ];
 
 export const BOARD_CELL_PX = {

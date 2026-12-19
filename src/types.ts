@@ -1,6 +1,6 @@
 export type Token = 'L' | 'H';
 
-export type ThemeId = 'atelier' | 'codex' | 'claude';
+export type ThemeId = 'atelier' | 'codex' | 'claude' | 'lite';
 
 export type BoardSize = 'auto' | 'compact' | 'regular' | 'large';
 
@@ -42,7 +42,7 @@ export interface HistoryStats {
   currentStreakLength: number;
   maxLowStreak: number;
   maxHighStreak: number;
-  dragonRuns: number; // Number of streaks >= 4
+  dragonRuns: number;
 }
 
 export interface ThemeDefinition {
@@ -51,6 +51,7 @@ export interface ThemeDefinition {
   subtitle: string;
   description: string;
   promptLabel?: string;
+  forceNoMotion?: boolean;
   preview: {
     bg: string;
     surface: string;

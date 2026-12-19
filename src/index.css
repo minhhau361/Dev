@@ -148,6 +148,55 @@
   --radius-btn: 10px;
 }
 
+/* ── Theme 4: Lite 60fps (Zero Blur, Zero Glow, Zero Animation, Crisp 3D Buttons) ── */
+[data-theme="lite"] {
+  --bg: #101418;
+  --bg-accent: none;
+  --surface: #181e24;
+  --surface-2: #1f2730;
+  --surface-3: #28323e;
+  --border: #2c3642;
+  --border-strong: #3e4b5b;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-subtle: #64748b;
+
+  --accent: #eab308;
+  --accent-top: #eab308;
+  --accent-lip: #a16207;
+  --accent-glow: transparent;
+  --accent-text: #111315;
+
+  --low: #22c55e;
+  --low-top: #22c55e;
+  --low-lip: #15803d;
+  --low-soft: #13281d;
+  --low-glow: transparent;
+  --low-text: #061b0e;
+
+  --high: #ef4444;
+  --high-top: #ef4444;
+  --high-lip: #b91c1c;
+  --high-soft: #2e1518;
+  --high-glow: transparent;
+  --high-text: #ffffff;
+
+  --neutral-btn: #252f3b;
+  --neutral-top: #252f3b;
+  --neutral-lip: #0f1318;
+  --neutral-text: #e2e8f0;
+
+  --grid-bg: #12171c;
+  --grid-line: #232c36;
+  --grid-line-strong: #33404f;
+
+  --font-display: system-ui, -apple-system, sans-serif;
+  --font-body: system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --radius-card: 10px;
+  --radius-btn: 10px;
+}
+
 @layer base {
   html,
   body {
@@ -505,7 +554,7 @@
   animation: thinkingDot 1.1s ease-in-out infinite;
 }
 
-/* Disable animations when user toggles off or prefers reduced motion */
+/* Disable animations when user toggles off, selects Lite 60fps, or prefers reduced motion */
 [data-animations="off"] .anim-bead-pop,
 [data-animations="off"] .anim-road-drop,
 [data-animations="off"] .anim-panel-in,
@@ -514,9 +563,71 @@
 [data-animations="off"] .anim-latest-high,
 [data-animations="off"] .anim-thinking-bar,
 [data-animations="off"] .anim-thinking-dot,
-[data-animations="off"] .bar-transition {
+[data-animations="off"] .bar-transition,
+[data-theme="lite"] .anim-bead-pop,
+[data-theme="lite"] .anim-road-drop,
+[data-theme="lite"] .anim-panel-in,
+[data-theme="lite"] .anim-result-pop,
+[data-theme="lite"] .anim-latest-low,
+[data-theme="lite"] .anim-latest-high,
+[data-theme="lite"] .anim-thinking-bar,
+[data-theme="lite"] .anim-thinking-dot,
+[data-theme="lite"] .bar-transition {
   animation: none !important;
   transition: none !important;
+}
+
+/* Lite 60fps: crisp flat surfaces, solid 3D button lips, zero blur/glow overhead */
+[data-theme="lite"] *,
+[data-theme="lite"] *::before,
+[data-theme="lite"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-theme="lite"] .btn-3d {
+  transition: none !important;
+}
+[data-theme="lite"] .btn-3d-low {
+  background: var(--low);
+  box-shadow: 0 5px 0 var(--low-lip);
+}
+[data-theme="lite"] .btn-3d-low:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--low-lip);
+}
+[data-theme="lite"] .btn-3d-high {
+  background: var(--high);
+  box-shadow: 0 5px 0 var(--high-lip);
+}
+[data-theme="lite"] .btn-3d-high:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--high-lip);
+}
+[data-theme="lite"] .btn-3d-accent {
+  background: var(--accent);
+  box-shadow: 0 5px 0 var(--accent-lip);
+}
+[data-theme="lite"] .btn-3d-accent:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--accent-lip);
+}
+[data-theme="lite"] .btn-3d-neutral {
+  background: var(--neutral-btn);
+  box-shadow: 0 4px 0 var(--neutral-lip);
+}
+[data-theme="lite"] .btn-3d-neutral:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--neutral-lip);
+}
+[data-theme="lite"] .bead-sphere-low {
+  background: var(--low);
+  box-shadow: 0 2px 0 var(--low-lip);
+}
+[data-theme="lite"] .bead-sphere-high {
+  background: var(--high);
+  box-shadow: 0 2px 0 var(--high-lip);
+}
+[data-theme="lite"] .road-ring-low,
+[data-theme="lite"] .road-ring-high {
+  background: transparent;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,6 @@ import {
   Settings,
   Trash2,
   Undo2,
-  Wand2,
 } from 'lucide-react';
 import { BeadPlateBoard } from './components/BeadPlateBoard';
 import { BigRoadBoard } from './components/BigRoadBoard';
@@ -19,12 +18,6 @@ import { AppSettings, TabId, Token } from './types';
 
 const SETTINGS_KEY = 'testlogic_settings_v1';
 const HISTORY_KEY = 'testlogic_history_v1';
-const SAMPLE_SEQUENCE: Token[] = [
-  'L', 'L', 'L', 'L', 'L', 'L', 'L',
-  'H', 'H', 'L',
-  'H', 'H', 'H', 'H',
-  'L', 'L', 'H', 'L',
-];
 
 const THINKING_STEPS = [
   'Đang quét chuỗi phiên L/H...',
@@ -118,12 +111,14 @@ export default function App() {
     [settings.theme]
   );
 
+  const effectiveAnimations = settings.animations && !currentTheme.forceNoMotion;
+
   // Sync theme, animation flag, and Android status-bar theme-color meta
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', settings.theme);
     document.documentElement.setAttribute(
       'data-animations',
-      settings.animations ? 'on' : 'off'
+      effectiveAnimations ? 'on' : 'off'
     );
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', currentTheme.preview.bg);
@@ -132,7 +127,7 @@ export default function App() {
     } catch {
       // Ignore storage quota issues
     }
-  }, [settings, currentTheme]);
+  }, [settings, currentTheme, effectiveAnimations]);
 
   useEffect(() => {
     try {
@@ -165,15 +160,6 @@ export default function App() {
     setTokens([]);
     setPrediction(null);
     setErrorText(null);
-    setResultKey((k) => k + 1);
-  }, [clearThinkingTimers]);
-
-  const handleLoadSample = useCallback(() => {
-    clearThinkingTimers();
-    setIsThinking(false);
-    setTokens(SAMPLE_SEQUENCE);
-    setErrorText(null);
-    setPrediction(predict(SAMPLE_SEQUENCE));
     setResultKey((k) => k + 1);
   }, [clearThinkingTimers]);
 
@@ -280,18 +266,6 @@ export default function App() {
           </button>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {activeTab === 'board' && (
-              <button
-                type="button"
-                onClick={handleLoadSample}
-                disabled={isThinking}
-                className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-[11px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--accent)] disabled:opacity-50 sm:text-xs"
-              >
-                <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Mẫu 18</span>
-              </button>
-            )}
-
             <nav
               aria-label="Điều hướng chính"
               className="flex shrink-0 items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5"
@@ -349,8 +323,8 @@ export default function App() {
             aria-label="Kết quả dự đoán"
             className="surface-card relative flex h-[112px] shrink-0 flex-col justify-between overflow-hidden sm:h-[124px]"
           >
-            {/* Subtle directional ambient glow behind the leading side */}
-            {prediction && !isThinking && (
+            {/* Subtle directional ambient glow behind the leading side (hidden in Lite 60fps) */}
+            {prediction && !isThinking && settings.theme !== 'lite' && (
               <>
                 <div
                   aria-hidden="true"
@@ -610,7 +584,7 @@ export default function App() {
           <HistoryBeadStrip
             tokens={tokens}
             showBeadIndex={settings.showBeadIndex}
-            animations={settings.animations}
+            animations={effectiveAnimations}
             compact={!bothBoardsHidden && settings.showBigRoad && settings.showBeadPlate}
           />
 
@@ -620,7 +594,7 @@ export default function App() {
               <BigRoadBoard
                 tokens={tokens}
                 boardSize={settings.boardSize}
-                animations={settings.animations}
+                animations={effectiveAnimations}
               />
             )}
 
@@ -629,7 +603,7 @@ export default function App() {
                 tokens={tokens}
                 boardSize={settings.boardSize}
                 showBeadIndex={settings.showBeadIndex}
-                animations={settings.animations}
+                animations={effectiveAnimations}
               />
             )}
 
@@ -650,35 +624,104 @@ export default function App() {
             )}
           </div>
 
-          {/* Ergonomic Bottom 3D Control Dock (fixed heights, zero button shift) */}
+          {/* Ergonomic Phone & iPad 3D Control Dock
+              - Phone (< sm): Tall L | H primary row + Undo | Clear | Predict bottom row
+              - iPad / Desktop (>= sm): Two-thumb layout — [Thêm L] [Hoàn tác] [Dự đoán] [Xóa] [Thêm H] */}
           <section
             aria-label="Bảng điều khiển 3D"
-            className="surface-card shrink-0 px-3 py-2 sm:px-4 sm:py-2.5"
+            className="surface-card shrink-0 px-3 py-2.5 sm:px-4 sm:py-3"
           >
-            <div className="grid grid-cols-12 gap-2 pb-1 sm:gap-2.5">
+            {/* Mobile thumb layout */}
+            <div className="flex flex-col gap-2.5 pb-1 sm:hidden">
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => appendToken('L')}
+                  disabled={isThinking}
+                  className="btn-3d btn-3d-low h-[60px] flex-col gap-0.5 whitespace-nowrap"
+                >
+                  <span className="text-xl font-extrabold leading-none">Thêm L</span>
+                  <span className="font-mono-num text-[10px] font-semibold opacity-80">
+                    Thấp
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => appendToken('H')}
+                  disabled={isThinking}
+                  className="btn-3d btn-3d-high h-[60px] flex-col gap-0.5 whitespace-nowrap"
+                >
+                  <span className="text-xl font-extrabold leading-none">Thêm H</span>
+                  <span className="font-mono-num text-[10px] font-semibold opacity-80">
+                    Cao
+                  </span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-12 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={tokens.length === 0 || isThinking}
+                  className="btn-3d btn-3d-neutral col-span-4 h-[48px] whitespace-nowrap px-2 text-xs"
+                >
+                  <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Hoàn tác</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  disabled={tokens.length === 0 && !prediction && !errorText}
+                  className="btn-3d btn-3d-neutral col-span-3 h-[48px] whitespace-nowrap px-2 text-xs"
+                  title="Xóa toàn bộ phiên"
+                  aria-label="Xóa toàn bộ phiên"
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Xóa</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handlePredict}
+                  disabled={isThinking}
+                  className="btn-3d btn-3d-accent col-span-5 h-[48px] whitespace-nowrap px-2 text-sm"
+                >
+                  {isThinking ? (
+                    <>
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                      <span>Đang nghĩ...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Dices className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Dự đoán</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* iPad & Desktop ergonomic two-thumb layout: L on left edge, H on right edge, actions centered */}
+            <div className="hidden grid-cols-12 items-stretch gap-3 pb-1 sm:grid">
               <button
                 type="button"
                 onClick={() => appendToken('L')}
                 disabled={isThinking}
-                className="btn-3d btn-3d-low col-span-6 h-12 whitespace-nowrap text-base sm:col-span-3 sm:h-[52px] sm:text-lg"
+                className="btn-3d btn-3d-low col-span-3 h-[64px] flex-col gap-0.5 whitespace-nowrap"
               >
-                <span className="font-extrabold">Thêm L</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => appendToken('H')}
-                disabled={isThinking}
-                className="btn-3d btn-3d-high col-span-6 h-12 whitespace-nowrap text-base sm:col-span-3 sm:h-[52px] sm:text-lg"
-              >
-                <span className="font-extrabold">Thêm H</span>
+                <span className="text-xl font-extrabold leading-none">Thêm L</span>
+                <span className="font-mono-num text-[11px] font-semibold opacity-80">
+                  Thấp · Phím L
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={handleUndo}
                 disabled={tokens.length === 0 || isThinking}
-                className="btn-3d btn-3d-neutral col-span-4 h-11 whitespace-nowrap px-2 text-xs sm:col-span-2 sm:h-[52px] sm:text-sm"
+                className="btn-3d btn-3d-neutral col-span-2 h-[64px] flex-col gap-0.5 whitespace-nowrap px-2 text-xs"
               >
                 <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Hoàn tác</span>
@@ -686,33 +729,45 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={handleClear}
-                disabled={tokens.length === 0 && !prediction && !errorText}
-                className="btn-3d btn-3d-neutral col-span-3 h-11 whitespace-nowrap px-2 text-xs sm:col-span-1 sm:h-[52px] sm:text-sm"
-                title="Xóa toàn bộ phiên"
-                aria-label="Xóa toàn bộ phiên"
-              >
-                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">Xóa</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={handlePredict}
                 disabled={isThinking}
-                className="btn-3d btn-3d-accent col-span-5 h-11 whitespace-nowrap px-2 text-sm sm:col-span-3 sm:h-[52px] sm:text-base"
+                className="btn-3d btn-3d-accent col-span-2 h-[64px] flex-col gap-0.5 whitespace-nowrap px-2 text-sm md:text-base"
               >
                 {isThinking ? (
                   <>
                     <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-                    <span>Đang nghĩ...</span>
+                    <span className="text-xs">Đang nghĩ</span>
                   </>
                 ) : (
                   <>
-                    <Dices className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Dices className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>Dự đoán</span>
                   </>
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClear}
+                disabled={tokens.length === 0 && !prediction && !errorText}
+                className="btn-3d btn-3d-neutral col-span-2 h-[64px] flex-col gap-0.5 whitespace-nowrap px-2 text-xs"
+                title="Xóa toàn bộ phiên"
+                aria-label="Xóa toàn bộ phiên"
+              >
+                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Xóa tất cả</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => appendToken('H')}
+                disabled={isThinking}
+                className="btn-3d btn-3d-high col-span-3 h-[64px] flex-col gap-0.5 whitespace-nowrap"
+              >
+                <span className="text-xl font-extrabold leading-none">Thêm H</span>
+                <span className="font-mono-num text-[11px] font-semibold opacity-80">
+                  Cao · Phím H
+                </span>
               </button>
             </div>
           </section>

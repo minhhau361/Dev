@@ -77,18 +77,18 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
         </button>
       </div>
 
-      {/* 3 Theme Selector */}
+      {/* 4 Theme Selector */}
       <section aria-label="Chọn theme" className="space-y-2.5">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-sm font-bold text-[var(--text)]">
-            Giao diện (3 theme)
+            Giao diện (4 theme)
           </h2>
           <span className="font-mono-num text-xs text-[var(--text-muted)]">
             Tự động lưu trên trình duyệt
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {THEMES.map((theme) => {
             const isActive = settings.theme === theme.id;
             const p = theme.preview;
@@ -175,7 +175,10 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                       style={{
                         backgroundColor: p.low,
                         boxShadow: `0 2.5px 0 ${p.lowLip}`,
-                        color: theme.id === 'codex' ? '#051621' : '#ffffff',
+                        color:
+                          theme.id === 'codex' || theme.id === 'lite'
+                            ? '#051621'
+                            : '#ffffff',
                       }}
                     >
                       L
@@ -185,7 +188,10 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                       style={{
                         backgroundColor: p.high,
                         boxShadow: `0 2.5px 0 ${p.highLip}`,
-                        color: theme.id === 'atelier' ? '#ffffff' : '#081b15',
+                        color:
+                          theme.id === 'atelier' || theme.id === 'lite'
+                            ? '#ffffff'
+                            : '#081b15',
                       }}
                     >
                       H

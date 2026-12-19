@@ -6,7 +6,9 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_ICON = ROOT / "public" / "app-icon.jpg"
-RES_DIR = ROOT / "android" / "app" / "src" / "main" / "res"
+NATIVE_RES_DIR = ROOT / "android-native" / "app" / "src" / "main" / "res"
+FALLBACK_RES_DIR = ROOT / "android" / "app" / "src" / "main" / "res"
+RES_DIR = NATIVE_RES_DIR if NATIVE_RES_DIR.exists() else FALLBACK_RES_DIR
 BG_COLOR = "#0b0e14"
 
 DENSITIES = {
