@@ -10,7 +10,8 @@ interface BeadPlateBoardProps {
   animations: boolean;
 }
 
-const MIN_VISIBLE_COLS = 14;
+const MIN_VISIBLE_COLS = 18;
+const RESERVED_SCROLLBAR_PX = 10;
 
 export function BeadPlateBoard({
   tokens,
@@ -20,10 +21,41 @@ export function BeadPlateBoard({
 }: BeadPlateBoardProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [selectedCell, setSelectedCell] = useState<BeadCell | null>(null);
+  const [autoCellSize, setAutoCellSize] = useState<number>(28);
+  const [containerWidth, setContainerWidth] = useState<number>(0);
 
-  const cellSize = BOARD_CELL_PX[boardSize];
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const w = el.clientWidth;
+      if (w > 0) setContainerWidth(w);
+      if (boardSize !== 'auto') return;
+      const availableH = el.clientHeight - RESERVED_SCROLLBAR_PX;
+      if (availableH <= 0) return;
+      const byHeight = Math.floor(availableH / ROAD_ROWS);
+      const clamped = Math.max(20, Math.min(46, byHeight));
+      setAutoCellSize(clamped);
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [boardSize]);
+
+  const cellSize =
+    boardSize === 'auto' ? autoCellSize : BOARD_CELL_PX[boardSize];
+
   const { cells, columns } = useMemo(() => buildBeadPlate(tokens, ROAD_ROWS), [tokens]);
-  const totalCols = Math.max(MIN_VISIBLE_COLS, columns + 2);
+
+  const minColsForWidth = useMemo(() => {
+    if (containerWidth <= 0 || cellSize <= 0) return MIN_VISIBLE_COLS;
+    return Math.max(MIN_VISIBLE_COLS, Math.floor(containerWidth / cellSize));
+  }, [containerWidth, cellSize]);
+
+  const totalCols = Math.max(minColsForWidth, columns + 2);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -44,54 +76,59 @@ export function BeadPlateBoard({
     }
   }, [tokens.length, selectedCell]);
 
-  const activeCell = selectedCell ?? (cells.length > 0 ? cells[cells.length - 1] : null);
+  const activeCell =
+    selectedCell ?? (cells.length > 0 ? cells[cells.length - 1] : null);
   const gridWidth = totalCols * cellSize;
   const gridHeight = ROAD_ROWS * cellSize;
-  const beadPx = Math.round(cellSize * 0.78);
-  const letterPx = boardSize === 'compact' ? 11 : boardSize === 'regular' ? 13 : 15;
+  const beadPx = Math.max(15, Math.round(cellSize * 0.78));
+  const letterPx = cellSize < 26 ? 9 : cellSize < 34 ? 11 : cellSize < 42 ? 13 : 15;
+  const showIndexNow = showBeadIndex && cellSize >= 28;
 
   return (
     <section
       aria-label="Bảng Hạt"
-      className="surface-card overflow-hidden p-4 sm:p-5"
+      className="surface-card flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-2 sm:px-4"
     >
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="font-display text-base font-bold tracking-tight text-[var(--text)]">
+      {/* Fixed 20px header row */}
+      <div className="mb-1.5 flex h-5 shrink-0 items-center justify-between gap-2 overflow-hidden">
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+          <h2 className="font-display shrink-0 whitespace-nowrap text-xs font-bold tracking-tight text-[var(--text)] sm:text-sm">
             Bảng Hạt
           </h2>
-          <span className="font-mono-num text-xs text-[var(--text-muted)]">
-            Bead Plate · Từ trên xuống dưới
+          <span className="font-mono-num hidden truncate whitespace-nowrap text-[11px] text-[var(--text-muted)] sm:inline">
+            Bead Plate · Cột 6 hàng
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
-          {activeCell ? (
-            <span className="font-mono-num text-[var(--text)]">
-              Phiên #{activeCell.sessionIndex} ·{' '}
-              <strong
-                style={{
-                  color:
-                    activeCell.token === 'L' ? 'var(--low-top)' : 'var(--high-top)',
-                }}
-              >
-                {activeCell.token === 'L' ? 'L (Thấp)' : 'H (Cao)'}
-              </strong>
-            </span>
-          ) : (
-            <span>0 phiên</span>
-          )}
-          <span aria-hidden="true" className="text-[var(--text-subtle)]">
+        <div className="flex shrink-0 items-center gap-2.5 text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono-num min-w-[96px] whitespace-nowrap text-right text-[var(--text)]">
+            {activeCell ? (
+              <>
+                #{activeCell.sessionIndex}{' '}
+                <strong
+                  style={{
+                    color:
+                      activeCell.token === 'L' ? 'var(--low-top)' : 'var(--high-top)',
+                  }}
+                >
+                  {activeCell.token === 'L' ? 'L (Thấp)' : 'H (Cao)'}
+                </strong>
+              </>
+            ) : (
+              '0 phiên'
+            )}
+          </span>
+          <span aria-hidden="true" className="hidden text-[var(--text-subtle)] sm:inline">
             |
           </span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="hidden items-center gap-1 sm:inline-flex">
             <span
               className="inline-block h-2.5 w-2.5 rounded-full"
               style={{ backgroundColor: 'var(--low)' }}
             />
             <span>L</span>
           </span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="hidden items-center gap-1 sm:inline-flex">
             <span
               className="inline-block h-2.5 w-2.5 rounded-full"
               style={{ backgroundColor: 'var(--high)' }}
@@ -101,16 +138,16 @@ export function BeadPlateBoard({
         </div>
       </div>
 
+      {/* Scroll track with permanent horizontal scrollbar slot to prevent height shift */}
       <div
         ref={scrollRef}
-        className="board-scroll relative overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--grid-bg)]"
+        className="board-scroll relative flex min-h-0 flex-1 items-center overflow-x-scroll overflow-y-hidden rounded-lg border border-[var(--border)] bg-[var(--grid-bg)]"
       >
         <div
-          className="relative"
+          className="relative shrink-0"
           style={{
             width: `${gridWidth}px`,
             height: `${gridHeight}px`,
-            minWidth: '100%',
             backgroundImage: `
               linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
               linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)
@@ -143,7 +180,7 @@ export function BeadPlateBoard({
                 }}
               >
                 <span
-                  className={`relative flex items-center justify-center rounded-full font-display font-extrabold leading-none transition-transform duration-150 hover:scale-110 ${
+                  className={`relative flex items-center justify-center rounded-full font-display font-extrabold leading-none transition-transform duration-150 ${
                     isLow ? 'bead-sphere-low' : 'bead-sphere-high'
                   } ${cell.isLatest ? 'anim-bead-pop' : ''} ${
                     cell.isLatest && animations
@@ -151,23 +188,20 @@ export function BeadPlateBoard({
                         ? 'anim-latest-low'
                         : 'anim-latest-high'
                       : ''
-                  } ${isSelected ? 'scale-110 ring-2 ring-[var(--accent)]' : ''}`}
+                  } ${isSelected ? 'ring-2 ring-[var(--accent)]' : ''}`}
                   style={{
                     width: `${beadPx}px`,
                     height: `${beadPx}px`,
                     fontSize: `${letterPx}px`,
                   }}
                 >
-                  {/* Specular glossy highlight */}
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute top-[12%] left-[18%] h-[22%] w-[36%] rounded-full bg-white/35 blur-[0.5px]"
                   />
                   <span className="relative z-10">{cell.token}</span>
-                  {showBeadIndex && boardSize !== 'compact' && (
-                    <span
-                      className="pointer-events-none absolute -right-0.5 -bottom-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full border border-black/30 bg-[var(--surface)] px-0.5 font-mono-num text-[8px] font-bold leading-none text-[var(--text)]"
-                    >
+                  {showIndexNow && (
+                    <span className="pointer-events-none absolute right-0 bottom-0 flex h-3 min-w-[12px] items-center justify-center rounded-full border border-black/35 bg-[var(--surface)] px-0.5 font-mono-num text-[7px] font-bold leading-none text-[var(--text)]">
                       {cell.sessionIndex}
                     </span>
                   )}
@@ -177,12 +211,6 @@ export function BeadPlateBoard({
           })}
         </div>
       </div>
-
-      {cells.length === 0 && (
-        <p className="mt-2.5 text-xs text-[var(--text-subtle)]">
-          Bảng hạt xếp lần lượt từng phiên từ trên xuống dưới theo từng cột 6 hàng.
-        </p>
-      )}
     </section>
   );
 }

@@ -2,7 +2,7 @@ export type Token = 'L' | 'H';
 
 export type ThemeId = 'atelier' | 'codex' | 'claude';
 
-export type BoardSize = 'compact' | 'regular' | 'large';
+export type BoardSize = 'auto' | 'compact' | 'regular' | 'large';
 
 export type TabId = 'board' | 'settings';
 
@@ -10,6 +10,9 @@ export interface AppSettings {
   theme: ThemeId;
   animations: boolean;
   showBeadIndex: boolean;
+  showBigRoad: boolean;
+  showBeadPlate: boolean;
+  simulateThinking: boolean;
   boardSize: BoardSize;
 }
 

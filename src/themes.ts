@@ -4,7 +4,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'atelier',
   animations: true,
   showBeadIndex: true,
-  boardSize: 'regular',
+  showBigRoad: true,
+  showBeadPlate: true,
+  simulateThinking: false,
+  boardSize: 'auto',
 };
 
 export const THEMES: ThemeDefinition[] = [
@@ -76,7 +79,8 @@ export const THEMES: ThemeDefinition[] = [
 ];
 
 export const BOARD_CELL_PX = {
-  compact: 28,
-  regular: 36,
-  large: 44,
+  auto: 32,
+  compact: 24,
+  regular: 32,
+  large: 40,
 } as const;
