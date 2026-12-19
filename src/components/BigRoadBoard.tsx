@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD_CELL_PX } from '../themes';
 import { buildBigRoad, ROAD_ROWS } from '../roadLogic';
-import { BigRoadCell, BoardSize, Token } from '../types';
+import { BigRoadCell, BoardSize, BoardStyle, Token } from '../types';
 
 interface BigRoadBoardProps {
   tokens: Token[];
   boardSize: BoardSize;
+  boardStyle: BoardStyle;
   animations: boolean;
+  flexGrow?: number;
 }
 
 const MIN_VISIBLE_COLS = 18;
@@ -15,14 +17,15 @@ const RESERVED_SCROLLBAR_PX = 10;
 export function BigRoadBoard({
   tokens,
   boardSize,
+  boardStyle,
   animations,
+  flexGrow = 1,
 }: BigRoadBoardProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [selectedCell, setSelectedCell] = useState<BigRoadCell | null>(null);
   const [autoCellSize, setAutoCellSize] = useState<number>(28);
   const [containerWidth, setContainerWidth] = useState<number>(0);
 
-  // Measure outer container height minus constant scrollbar gutter so adding tokens never shifts cell size
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -115,15 +118,25 @@ export function BigRoadBoard({
     selectedCell ?? (cells.length > 0 ? cells[cells.length - 1] : null);
   const gridWidth = totalCols * cellSize;
   const gridHeight = ROAD_ROWS * cellSize;
-  const ringPx = Math.max(14, Math.round(cellSize * 0.72));
-  const ringFontPx = cellSize < 26 ? 9 : cellSize < 34 ? 10 : cellSize < 42 ? 12 : 13;
+  const nodePx =
+    boardStyle === 'filled'
+      ? Math.max(15, Math.round(cellSize * 0.8))
+      : Math.max(14, Math.round(cellSize * 0.72));
+  const nodeFontPx = cellSize < 26 ? 9 : cellSize < 34 ? 10 : cellSize < 42 ? 12 : 13;
+
+  const gridLineColor =
+    boardStyle === 'minimal'
+      ? 'transparent'
+      : boardStyle === 'bordered'
+        ? 'var(--grid-line-strong)'
+        : 'var(--grid-line)';
 
   return (
     <section
       aria-label="Bảng Đường Rồng"
-      className="surface-card flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-2 sm:px-4"
+      className="surface-card flex min-h-0 flex-col overflow-hidden px-3 py-2 sm:px-4"
+      style={{ flex: `${flexGrow} 1 0%` }}
     >
-      {/* Fixed 20px header row */}
       <div className="mb-1.5 flex h-5 shrink-0 items-center justify-between gap-2 overflow-hidden">
         <div className="flex min-w-0 items-center gap-2 overflow-hidden">
           <h2 className="font-display shrink-0 whitespace-nowrap text-xs font-bold tracking-tight text-[var(--text)] sm:text-sm">
@@ -174,20 +187,24 @@ export function BigRoadBoard({
         </div>
       </div>
 
-      {/* Scroll track with permanent horizontal scrollbar slot to prevent height shift */}
       <div
         ref={scrollRef}
-        className="board-scroll relative flex min-h-0 flex-1 items-center overflow-x-scroll overflow-y-hidden rounded-lg border border-[var(--border)] bg-[var(--grid-bg)]"
+        className="board-scroll relative flex min-h-0 flex-1 items-center overflow-x-scroll overflow-y-hidden rounded-lg border bg-[var(--grid-bg)]"
+        style={{
+          borderColor:
+            boardStyle === 'bordered' ? 'var(--border-strong)' : 'var(--border)',
+        }}
       >
         <div
           className="relative shrink-0"
           style={{
             width: `${gridWidth}px`,
             height: `${gridHeight}px`,
-            backgroundImage: `
-              linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-              linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)
-            `,
+            backgroundImage:
+              boardStyle === 'minimal'
+                ? 'none'
+                : `linear-gradient(to right, ${gridLineColor} 1px, transparent 1px),
+                   linear-gradient(to bottom, ${gridLineColor} 1px, transparent 1px)`,
             backgroundSize: `${cellSize}px ${cellSize}px`,
           }}
         >
@@ -205,7 +222,7 @@ export function BigRoadBoard({
                 x2={seg.x2}
                 y2={seg.y2}
                 stroke={seg.token === 'L' ? 'var(--low)' : 'var(--high)'}
-                strokeOpacity={seg.isDragon ? 0.7 : 0.32}
+                strokeOpacity={seg.isDragon ? 0.72 : 0.34}
                 strokeWidth={seg.isDragon ? Math.max(2.5, cellSize * 0.1) : 2}
                 strokeLinecap="round"
               />
@@ -219,6 +236,19 @@ export function BigRoadBoard({
 
               const isSelected = selectedCell?.sessionIndex === cell.sessionIndex;
               const isLow = cell.token === 'L';
+
+              const nodeClass =
+                boardStyle === 'filled'
+                  ? isLow
+                    ? 'rounded-md bg-[var(--low)] text-[var(--low-text)] border-0'
+                    : 'rounded-md bg-[var(--high)] text-[var(--high-text)] border-0'
+                  : boardStyle === 'minimal'
+                    ? isLow
+                      ? 'rounded-full bg-[var(--low-soft)] text-[var(--low-top)] border-0'
+                      : 'rounded-full bg-[var(--high-soft)] text-[var(--high-top)] border-0'
+                    : isLow
+                      ? 'rounded-full border-2 road-ring-low'
+                      : 'rounded-full border-2 road-ring-high';
 
               return (
                 <button
@@ -243,9 +273,9 @@ export function BigRoadBoard({
                   }}
                 >
                   <span
-                    className={`flex items-center justify-center rounded-full border-2 font-mono-num font-bold leading-none transition-transform duration-150 ${
-                      isLow ? 'road-ring-low' : 'road-ring-high'
-                    } ${cell.isLatest ? 'anim-road-drop' : ''} ${
+                    className={`flex items-center justify-center font-mono-num font-bold leading-none ${nodeClass} ${
+                      cell.isLatest ? 'anim-road-drop' : ''
+                    } ${
                       cell.isLatest && animations
                         ? isLow
                           ? 'anim-latest-low'
@@ -253,10 +283,15 @@ export function BigRoadBoard({
                         : ''
                     } ${isSelected ? 'ring-2 ring-[var(--accent)]' : ''}`}
                     style={{
-                      width: `${ringPx}px`,
-                      height: `${ringPx}px`,
-                      fontSize: `${ringFontPx}px`,
-                      borderWidth: cellSize < 26 ? '2px' : '2.5px',
+                      width: `${nodePx}px`,
+                      height: `${nodePx}px`,
+                      fontSize: `${nodeFontPx}px`,
+                      borderWidth:
+                        boardStyle === 'classic' || boardStyle === 'bordered'
+                          ? cellSize < 26
+                            ? '2px'
+                            : '2.5px'
+                          : undefined,
                     }}
                   >
                     {cell.token}

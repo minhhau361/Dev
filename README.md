@@ -1,21 +1,17 @@
 # TestLogic
 
-Ứng dụng kiểm chứng thuật toán thống kê cục bộ theo các phiên `L`/`H`, gồm **bản web React** để xem trước nhanh và **bản Android Native Kotlin (Jetpack Compose)** tại thư mục `android-native/` (không dùng WebView để tối ưu hiệu năng 60/120fps).
+Ứng dụng kiểm chứng thuật toán thống kê cục bộ theo các phiên `L`/`H`, gồm **bản web React** (`src/`) và **bản Android Native Kotlin (Jetpack Compose)** tại thư mục `android-native/` (**không dùng WebView** để tối ưu hiệu năng 60/120fps).
 
 ## Tính năng chính
 
-- Dải **Lịch sử hạt ngang** (`Lịch sử hạt`) thay cho ô nhập văn bản cũ.
+- Dải **Lịch sử hạt ngang** chỉ hiển thị **15 hạt gần nhất** (`Lịch sử hạt`), nhưng thuật toán luôn tính trên toàn bộ lịch sử đã nhập.
 - Thuật toán dự đoán giữ nguyên logic gốc: chia nguyên (`lowCount * 100 / total`); nếu bằng `50` thì chọn ngẫu nhiên `47`/`53`; yêu cầu tối thiểu `10` phiên.
-- Khu vực **Kết quả** nổi bật toàn chiều ngang (cố định chiều cao, không giật bố cục khi nhập).
-- **Bảng Đường Rồng** (Big Road 6 hàng, tự rẽ đuôi rồng, tự cuộn & auto-scale vừa khít 1 màn hình).
-- **Bảng Hạt** (Bead Plate 6 hàng, tùy chọn hiện số thứ tự phiên).
-- Cụm nút 3D tối ưu cho cả **điện thoại** (hàng L/H lớn dưới ngón tay) và **iPad/tablet** (L bên trái, H bên phải, Dự đoán ở giữa).
-- Tab **Cài đặt** với **4 theme**:
-  1. **Atelier Obsidian** (tối sâu, ngọc lục bảo / hồng ngọc / hổ phách)
-  2. **Codex CLI** (vibe terminal monospace)
-  3. **Claude Code CLI** (than ấm terracotta / sage)
-  4. **Lite 60fps** (siêu nhẹ, không blur/glow/animation, giữ nguyên nút 3D)
-- Tùy chọn bật/tắt **Bảng Đường Rồng**, **Bảng Hạt**, **Giả lập thinking**, **Hiệu ứng chuyển động**, **Số thứ tự trên hạt** và **Kích thước ô bảng**.
+- **4 style hiển thị tỷ lệ dự đoán**: `Hero`, `Hai thẻ`, `Thanh đôi`, `Thu gọn` kèm tùy chỉnh chiều cao.
+- **Bảng Đường Rồng** (Big Road 6 hàng) & **Bảng Hạt** (Bead Plate 6 hàng) với **4 style bảng** (`Cổ điển`, `Đặc màu`, `Tối giản`, `Viền rõ`), tỷ lệ chia bảng và kích thước ô bảng tùy chỉnh.
+- **Cá nhân hóa bố cục & nút bấm**: tỉ lệ UI/UX (`85% – 115%`), mật độ khoảng cách, vị trí cụm nút (`Dưới cùng` / `Phía trên`), bố cục (`Tự động`, `2 hàng dọc`, `1 hàng ngang`, `Đảo H↔L`), chiều cao nút và **4 style nút** (`Nổi 3D`, `Phẳng`, `Viền nét`, `Bo tròn`).
+- **4 style animation** (`Đàn hồi`, `Mượt`, `Thu phóng`, `Tức thì`) và **animation mở app** (`Vòng cầu`, `Nhịp icon`, `Rèm mở`, `Tắt`) kèm nút **Xem thử** trực tiếp trong Cài đặt.
+- **9 theme**: `Atelier Obsidian`, `Codex CLI`, `Claude Code CLI`, `Lite 60fps` (siêu nhẹ, không glow/animation, giữ nút 3D), `Arctic Daylight`, `Tokyo Midnight`, `Nord Frost`, `Emerald Forest`, `Retro Amber`.
+- **4 style icon APK** (`Obsidian`, `Ngọc lục`, `Hồng ngọc`, `Tối giản Mono`) chuyển đổi trực tiếp icon màn hình chính Android qua `activity-alias`.
 
 Ứng dụng chỉ để kiểm chứng logic, không phải AI và không đảm bảo thắng cược.
 
@@ -35,7 +31,7 @@ npm run build
 
 ## Build APK Native Kotlin bằng GitHub Actions
 
-Workflow `.github/workflows/build-apk.yml` sẽ tự tạo bộ icon APK từ `public/app-icon.jpg` và biên dịch trực tiếp project **Native Kotlin (Jetpack Compose)** trong `android-native/` (không dùng WebView):
+Workflow `.github/workflows/build-apk.yml` sẽ chạy `scripts/generate-android-icons.py` để tạo đủ 4 bộ icon launcher và biên dịch trực tiếp project **Native Kotlin (Jetpack Compose)** trong `android-native/` (không dùng WebView):
 
 1. Đồng bộ code lên nhánh `redesigned` hoặc `main` trên GitHub.
 2. Mở tab **Actions** trên GitHub.

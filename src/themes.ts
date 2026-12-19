@@ -1,22 +1,34 @@
-import { AppSettings, ThemeDefinition } from './types';
+import { AppIconStyle, AppSettings, ThemeDefinition } from './types';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'atelier',
   animations: true,
+  animationStyle: 'spring',
   showBeadIndex: true,
   showBigRoad: true,
   showBeadPlate: true,
   simulateThinking: false,
   boardSize: 'auto',
+  boardStyle: 'classic',
+  boardRatio: 'balanced',
+  resultStyle: 'hero',
+  resultHeight: 'normal',
+  buttonStyle: '3d',
+  buttonPosition: 'bottom',
+  buttonLayout: 'auto',
+  buttonHeight: 'normal',
+  uiScale: 1,
+  spacingDensity: 'normal',
+  launchAnimStyle: 'ring',
+  appIconStyle: 'obsidian',
 };
 
 export const THEMES: ThemeDefinition[] = [
   {
     id: 'atelier',
     name: 'Atelier Obsidian',
-    subtitle: 'Theme đề xuất',
-    description:
-      'Tối sâu obsidian kết hợp ngọc lục bảo (L), đỏ hồng ngọc (H) và điểm nhấn vàng hổ phách.',
+    subtitle: 'Đề xuất',
+    description: 'Tối sâu obsidian, ngọc lục bảo (L), hồng ngọc (H) và vàng hổ phách.',
     preview: {
       bg: '#0b0e14',
       surface: '#131822',
@@ -35,9 +47,8 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'codex',
     name: 'Codex CLI',
-    subtitle: 'Vibe OpenAI Codex terminal',
-    description:
-      'Phong cách dòng lệnh sắc nét với font JetBrains Mono, nền đen xanh slate, sắc xanh cyan và mint.',
+    subtitle: 'OpenAI Codex',
+    description: 'Terminal sắc nét monospace, nền đen slate, cyan (L) và mint (H).',
     promptLabel: 'codex>',
     preview: {
       bg: '#0a0d12',
@@ -57,9 +68,8 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'claude',
     name: 'Claude Code CLI',
-    subtitle: 'Vibe Anthropic Claude Code',
-    description:
-      'Than ấm dịu mắt đặc trưng với điểm nhấn đất nung terracotta (L) và xanh sage kem (H).',
+    subtitle: 'Anthropic Claude',
+    description: 'Than ấm dịu mắt với đất nung terracotta (L) và xanh sage kem (H).',
     promptLabel: 'claude>',
     preview: {
       bg: '#151210',
@@ -79,9 +89,8 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'lite',
     name: 'Lite 60fps',
-    subtitle: 'Siêu nhẹ · Không animation',
-    description:
-      'Giao diện phẳng siêu nhẹ tối ưu 60fps: tắt hoàn toàn blur, glow và animation, giữ nguyên nút 3D rõ nét.',
+    subtitle: 'Không animation',
+    description: 'Phẳng siêu nhẹ 60fps: tắt blur, glow, animation; giữ nút 3D rõ nét.',
     forceNoMotion: true,
     preview: {
       bg: '#101418',
@@ -98,6 +107,108 @@ export const THEMES: ThemeDefinition[] = [
       isMono: false,
     },
   },
+  {
+    id: 'arctic',
+    name: 'Arctic Daylight',
+    subtitle: 'Sáng rõ ban ngày',
+    description: 'Nền trắng băng thanh lịch, xanh sapphire (L) và đỏ san hô (H).',
+    isLight: true,
+    preview: {
+      bg: '#f2f5f9',
+      surface: '#ffffff',
+      border: '#d6dde8',
+      text: '#0f172a',
+      muted: '#475569',
+      accent: '#2563eb',
+      accentLip: '#1d4ed8',
+      low: '#0284c7',
+      lowLip: '#0369a1',
+      high: '#e11d48',
+      highLip: '#be123c',
+      isMono: false,
+    },
+  },
+  {
+    id: 'tokyo',
+    name: 'Tokyo Midnight',
+    subtitle: 'Chàm đêm sâu',
+    description: 'Tông xanh chàm Tokyo Night: xanh điện (L), hồng cánh sen (H) và tím dịu.',
+    preview: {
+      bg: '#1a1b26',
+      surface: '#24283b',
+      border: '#3b4261',
+      text: '#c0caf5',
+      muted: '#8992b8',
+      accent: '#bb9af7',
+      accentLip: '#7c5cbf',
+      low: '#7aa2f7',
+      lowLip: '#3d5ea8',
+      high: '#f7768e',
+      highLip: '#b53f58',
+      isMono: false,
+    },
+  },
+  {
+    id: 'nord',
+    name: 'Nord Frost',
+    subtitle: 'Bắc Âu dịu mắt',
+    description: 'Bảng màu Nord cân bằng: xanh băng tuyết (L), đỏ cực quang (H) và xám xanh.',
+    preview: {
+      bg: '#242933',
+      surface: '#2e3440',
+      border: '#434c5e',
+      text: '#eceff4',
+      muted: '#a3be8c',
+      accent: '#88c0d0',
+      accentLip: '#4c8698',
+      low: '#81a1c1',
+      lowLip: '#4c6a88',
+      high: '#bf616a',
+      highLip: '#8b3942',
+      isMono: false,
+    },
+  },
+  {
+    id: 'forest',
+    name: 'Emerald Forest',
+    subtitle: 'Rừng thông sâu',
+    description: 'Nền xanh thông thẫm thư thái, ngọc bích sáng (L) và hổ phách ấm (H).',
+    preview: {
+      bg: '#0c1613',
+      surface: '#13221d',
+      border: '#233b33',
+      text: '#ecf7f2',
+      muted: '#8ab0a2',
+      accent: '#34d399',
+      accentLip: '#059669',
+      low: '#14b8a6',
+      lowLip: '#0f766e',
+      high: '#f59e0b',
+      highLip: '#b45309',
+      isMono: false,
+    },
+  },
+  {
+    id: 'amber',
+    name: 'Retro Amber',
+    subtitle: 'CRT hổ phách',
+    description: 'Cảm hứng màn hình terminal cổ điển với sắc hổ phách (L) và đồng đỏ (H).',
+    promptLabel: 'crt>',
+    preview: {
+      bg: '#140f0a',
+      surface: '#1e160e',
+      border: '#3a2b1d',
+      text: '#fde68a',
+      muted: '#c29b61',
+      accent: '#f59e0b',
+      accentLip: '#b45309',
+      low: '#fbbf24',
+      lowLip: '#b45309',
+      high: '#ea580c',
+      highLip: '#9a3412',
+      isMono: true,
+    },
+  },
 ];
 
 export const BOARD_CELL_PX = {
@@ -106,3 +217,45 @@ export const BOARD_CELL_PX = {
   regular: 32,
   large: 40,
 } as const;
+
+export const ICON_STYLES: {
+  id: AppIconStyle;
+  name: string;
+  bg: string;
+  ring: string;
+  dot: string;
+  accent: string;
+}[] = [
+  {
+    id: 'obsidian',
+    name: 'Obsidian',
+    bg: '#0b0e14',
+    ring: '#10b981',
+    dot: '#f43f5e',
+    accent: '#f59e0b',
+  },
+  {
+    id: 'emerald',
+    name: 'Ngọc lục',
+    bg: '#062018',
+    ring: '#34d399',
+    dot: '#fbbf24',
+    accent: '#10b981',
+  },
+  {
+    id: 'crimson',
+    name: 'Hồng ngọc',
+    bg: '#230b12',
+    ring: '#fb7185',
+    dot: '#38bdf8',
+    accent: '#f43f5e',
+  },
+  {
+    id: 'mono',
+    name: 'Tối giản Mono',
+    bg: '#16181d',
+    ring: '#f1f5f9',
+    dot: '#94a3b8',
+    accent: '#cbd5e1',
+  },
+];

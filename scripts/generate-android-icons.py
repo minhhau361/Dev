@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate crisp Android launcher icons (legacy, round, and adaptive) from public/app-icon.jpg."""
+"""Generate crisp Android launcher icons (default + 4 switchable styles) for TestLogic."""
 
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -9,7 +9,6 @@ SRC_ICON = ROOT / "public" / "app-icon.jpg"
 NATIVE_RES_DIR = ROOT / "android-native" / "app" / "src" / "main" / "res"
 FALLBACK_RES_DIR = ROOT / "android" / "app" / "src" / "main" / "res"
 RES_DIR = NATIVE_RES_DIR if NATIVE_RES_DIR.exists() else FALLBACK_RES_DIR
-BG_COLOR = "#0b0e14"
 
 DENSITIES = {
     "mipmap-mdpi": (48, 108),
@@ -17,6 +16,13 @@ DENSITIES = {
     "mipmap-xhdpi": (96, 216),
     "mipmap-xxhdpi": (144, 324),
     "mipmap-xxxhdpi": (192, 432),
+}
+
+ICON_VARIANTS = {
+    "obsidian": {"bg": "#0b0e14", "ring": "#10b981", "dot": "#f43f5e", "accent": "#f59e0b"},
+    "emerald": {"bg": "#062018", "ring": "#34d399", "dot": "#fbbf24", "accent": "#10b981"},
+    "crimson": {"bg": "#230b12", "ring": "#fb7185", "dot": "#38bdf8", "accent": "#f43f5e"},
+    "mono": {"bg": "#16181d", "ring": "#f1f5f9", "dot": "#94a3b8", "accent": "#cbd5e1"},
 }
 
 
@@ -35,7 +41,7 @@ def make_round_icon(img: Image.Image, size: int) -> Image.Image:
 
 
 def make_adaptive_foreground(img: Image.Image, size: int) -> Image.Image:
-    # Adaptive icons display the center 66% inside launcher masks, so scale the artwork to 88%
+    # Adaptive icons display the center ~66% inside launcher masks; scale artwork to 88%
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     inner = int(round(size * 0.88))
     resized = img.resize((inner, inner), Image.Resampling.LANCZOS).convert("RGBA")
@@ -44,45 +50,96 @@ def make_adaptive_foreground(img: Image.Image, size: int) -> Image.Image:
     return canvas
 
 
+def draw_emblem_artwork(bg_hex: str, ring_hex: str, dot_hex: str, accent_hex: str, size: int = 512) -> Image.Image:
+    """Render a crisp 2x supersampled emblem matching AppIconMark.tsx."""
+    s = size * 2
+    img = Image.new("RGBA", (s, s), bg_hex)
+    draw = ImageDraw.Draw(img)
+
+    # Scale from 64x64 viewBox in AppIconMark.tsx
+    k = s / 64.0
+
+    # Left ring: cx=25, cy=32, r=11.5, strokeWidth=6.5
+    lx, ly, lr = 25 * k, 32 * k, 11.5 * k
+    lw = max(2, int(round(6.5 * k)))
+    draw.ellipse((lx - lr, ly - lr, lx + lr, ly + lr), outline=ring_hex, width=lw)
+
+    # Right sphere + accent border: cx=41, cy=32, outer r=12 (stroke 4), inner fill r=8.5
+    rx, ry = 41 * k, 32 * k
+    r_outer = 12 * k
+    r_inner = 8.5 * k
+    aw = max(2, int(round(4.0 * k)))
+    draw.ellipse((rx - r_outer, ry - r_outer, rx + r_outer, ry + r_outer), outline=accent_hex, width=aw)
+    draw.ellipse((rx - r_inner, ry - r_inner, rx + r_inner, ry + r_inner), fill=dot_hex)
+
+    return img.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def write_adaptive_xml(anydpi_dir: Path, name: str, bg_color_name: str, fg_mipmap_name: str) -> None:
+    xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        f'    <background android:drawable="@color/{bg_color_name}" />\n'
+        f'    <foreground android:drawable="@mipmap/{fg_mipmap_name}" />\n'
+        '</adaptive-icon>\n'
+    )
+    (anydpi_dir / f"{name}.xml").write_text(xml, encoding="utf-8")
+    (anydpi_dir / f"{name}_round.xml").write_text(xml, encoding="utf-8")
+
+
 def main() -> None:
     if not SRC_ICON.exists():
         raise FileNotFoundError(f"Source icon not found: {SRC_ICON}")
     if not RES_DIR.exists():
         raise FileNotFoundError(f"Android res directory not found: {RES_DIR}")
 
-    img = Image.open(SRC_ICON).convert("RGBA")
+    obsidian_img = Image.open(SRC_ICON).convert("RGBA")
+    artworks: dict[str, Image.Image] = {"obsidian": obsidian_img}
+    for variant, colors in ICON_VARIANTS.items():
+        if variant != "obsidian":
+            artworks[variant] = draw_emblem_artwork(
+                colors["bg"], colors["ring"], colors["dot"], colors["accent"], size=512
+            )
 
     for folder, (legacy_px, fg_px) in DENSITIES.items():
         out_dir = RES_DIR / folder
         out_dir.mkdir(parents=True, exist_ok=True)
-        make_square_icon(img, legacy_px).save(out_dir / "ic_launcher.png", "PNG")
-        make_round_icon(img, legacy_px).save(out_dir / "ic_launcher_round.png", "PNG")
-        make_adaptive_foreground(img, fg_px).save(out_dir / "ic_launcher_foreground.png", "PNG")
+
+        # Default ic_launcher (obsidian)
+        make_square_icon(obsidian_img, legacy_px).save(out_dir / "ic_launcher.png", "PNG")
+        make_round_icon(obsidian_img, legacy_px).save(out_dir / "ic_launcher_round.png", "PNG")
+        make_adaptive_foreground(obsidian_img, fg_px).save(out_dir / "ic_launcher_foreground.png", "PNG")
+
+        # Named icon variants for activity-alias switching
+        for variant, art in artworks.items():
+            make_square_icon(art, legacy_px).save(out_dir / f"ic_launcher_{variant}.png", "PNG")
+            make_round_icon(art, legacy_px).save(out_dir / f"ic_launcher_{variant}_round.png", "PNG")
+            make_adaptive_foreground(art, fg_px).save(out_dir / f"ic_launcher_{variant}_foreground.png", "PNG")
 
     values_dir = RES_DIR / "values"
     values_dir.mkdir(parents=True, exist_ok=True)
-    bg_xml = values_dir / "ic_launcher_background.xml"
-    bg_xml.write_text(
-        f'<?xml version="1.0" encoding="utf-8"?>\n'
-        f'<resources>\n'
-        f'    <color name="ic_launcher_background">{BG_COLOR}</color>\n'
-        f'</resources>\n',
-        encoding="utf-8",
-    )
+    color_lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        "<resources>",
+        f'    <color name="ic_launcher_background">{ICON_VARIANTS["obsidian"]["bg"]}</color>',
+    ]
+    for variant, colors in ICON_VARIANTS.items():
+        color_lines.append(f'    <color name="ic_launcher_bg_{variant}">{colors["bg"]}</color>')
+    color_lines.append("</resources>\n")
+    (values_dir / "ic_launcher_background.xml").write_text("\n".join(color_lines), encoding="utf-8")
 
     anydpi_dir = RES_DIR / "mipmap-anydpi-v26"
     anydpi_dir.mkdir(parents=True, exist_ok=True)
-    adaptive_xml = (
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        '    <background android:drawable="@color/ic_launcher_background" />\n'
-        '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
-        '</adaptive-icon>\n'
-    )
-    (anydpi_dir / "ic_launcher.xml").write_text(adaptive_xml, encoding="utf-8")
-    (anydpi_dir / "ic_launcher_round.xml").write_text(adaptive_xml, encoding="utf-8")
+    write_adaptive_xml(anydpi_dir, "ic_launcher", "ic_launcher_background", "ic_launcher_foreground")
+    for variant in ICON_VARIANTS:
+        write_adaptive_xml(
+            anydpi_dir,
+            f"ic_launcher_{variant}",
+            f"ic_launcher_bg_{variant}",
+            f"ic_launcher_{variant}_foreground",
+        )
 
-    print("Generated all Android launcher & adaptive icons successfully.")
+    print("Generated default + 4 switchable Android launcher icon sets successfully.")
 
 
 if __name__ == "__main__":

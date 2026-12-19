@@ -1,19 +1,53 @@
 export type Token = 'L' | 'H';
 
-export type ThemeId = 'atelier' | 'codex' | 'claude' | 'lite';
+export type ThemeId =
+  | 'atelier'
+  | 'codex'
+  | 'claude'
+  | 'lite'
+  | 'arctic'
+  | 'tokyo'
+  | 'nord'
+  | 'forest'
+  | 'amber';
 
 export type BoardSize = 'auto' | 'compact' | 'regular' | 'large';
+export type ResultStyle = 'hero' | 'cards' | 'split' | 'compact';
+export type ResultHeight = 'compact' | 'normal' | 'tall';
+export type ButtonStyle = '3d' | 'flat' | 'outline' | 'pill';
+export type ButtonPosition = 'bottom' | 'top';
+export type ButtonLayout = 'auto' | 'phone' | 'tablet' | 'reverse';
+export type ButtonHeight = 'compact' | 'normal' | 'tall';
+export type BoardStyle = 'classic' | 'filled' | 'minimal' | 'bordered';
+export type BoardRatio = 'balanced' | 'dragon' | 'bead';
+export type AnimationStyle = 'spring' | 'smooth' | 'zoom' | 'instant';
+export type LaunchAnimStyle = 'ring' | 'pulse' | 'curtain' | 'none';
+export type AppIconStyle = 'obsidian' | 'emerald' | 'crimson' | 'mono';
+export type SpacingDensity = 'tight' | 'normal' | 'spacious';
 
 export type TabId = 'board' | 'settings';
 
 export interface AppSettings {
   theme: ThemeId;
   animations: boolean;
+  animationStyle: AnimationStyle;
   showBeadIndex: boolean;
   showBigRoad: boolean;
   showBeadPlate: boolean;
   simulateThinking: boolean;
   boardSize: BoardSize;
+  boardStyle: BoardStyle;
+  boardRatio: BoardRatio;
+  resultStyle: ResultStyle;
+  resultHeight: ResultHeight;
+  buttonStyle: ButtonStyle;
+  buttonPosition: ButtonPosition;
+  buttonLayout: ButtonLayout;
+  buttonHeight: ButtonHeight;
+  uiScale: number; // 0.85 .. 1.15
+  spacingDensity: SpacingDensity;
+  launchAnimStyle: LaunchAnimStyle;
+  appIconStyle: AppIconStyle;
 }
 
 export interface BigRoadCell {
@@ -52,6 +86,7 @@ export interface ThemeDefinition {
   description: string;
   promptLabel?: string;
   forceNoMotion?: boolean;
+  isLight?: boolean;
   preview: {
     bg: string;
     surface: string;

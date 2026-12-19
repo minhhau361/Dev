@@ -1,27 +1,44 @@
-import { Check, RotateCcw } from 'lucide-react';
-import { DEFAULT_SETTINGS, THEMES } from '../themes';
-import { AppSettings, BoardSize, ThemeId } from '../types';
+import { useState } from 'react';
+import { Check, Play, RotateCcw } from 'lucide-react';
+import { DEFAULT_SETTINGS, ICON_STYLES, THEMES } from '../themes';
+import {
+  AnimationStyle,
+  AppIconStyle,
+  AppSettings,
+  BoardRatio,
+  BoardSize,
+  BoardStyle,
+  ButtonHeight,
+  ButtonLayout,
+  ButtonPosition,
+  ButtonStyle,
+  LaunchAnimStyle,
+  ResultHeight,
+  ResultStyle,
+  SpacingDensity,
+  ThemeId,
+} from '../types';
+import { AppIconMark } from './AppIconMark';
 
 interface SettingsViewProps {
   settings: AppSettings;
   onChange: (next: AppSettings) => void;
+  onPreviewLaunch: () => void;
 }
 
-const SIZE_OPTIONS: { value: BoardSize; label: string }[] = [
-  { value: 'auto', label: 'Tự động' },
-  { value: 'compact', label: 'Gọn' },
-  { value: 'regular', label: 'Chuẩn' },
-  { value: 'large', label: 'Lớn' },
-];
+type SettingsSection = 'themes' | 'layout' | 'styles' | 'launch';
 
-interface ToggleRowProps {
+function ToggleRow({
+  title,
+  description,
+  checked,
+  onToggle,
+}: {
   title: string;
   description: string;
   checked: boolean;
   onToggle: () => void;
-}
-
-function ToggleRow({ title, description, checked, onToggle }: ToggleRowProps) {
+}) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
       <div>
@@ -49,21 +66,79 @@ function ToggleRow({ title, description, checked, onToggle }: ToggleRowProps) {
   );
 }
 
-export function SettingsView({ settings, onChange }: SettingsViewProps) {
-  const selectTheme = (theme: ThemeId) => {
-    onChange({ ...settings, theme });
+function SegmentedRow<T extends string>({
+  title,
+  description,
+  value,
+  options,
+  onSelect,
+}: {
+  title: string;
+  description?: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onSelect: (val: T) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+      <div className="min-w-0">
+        <h3 className="text-sm font-semibold text-[var(--text)]">{title}</h3>
+        {description && (
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">{description}</p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--grid-bg)] p-1">
+        {options.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onSelect(opt.value)}
+              className="cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              style={{
+                backgroundColor: active ? 'var(--accent)' : 'transparent',
+                color: active ? 'var(--accent-text)' : 'var(--text-muted)',
+              }}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function SettingsView({
+  settings,
+  onChange,
+  onPreviewLaunch,
+}: SettingsViewProps) {
+  const [section, setSection] = useState<SettingsSection>('themes');
+
+  const update = <K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
+    onChange({ ...settings, [key]: val });
   };
 
+  const tabs: { id: SettingsSection; label: string }[] = [
+    { id: 'themes', label: 'Theme (9)' },
+    { id: 'layout', label: 'Bố cục & Kích thước' },
+    { id: 'styles', label: 'Style hiển thị' },
+    { id: 'launch', label: 'Mở app & Icon' },
+  ];
+
   return (
-    <div className="anim-panel-in space-y-5 pb-6">
+    <div className="anim-panel-in space-y-4 pb-8">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">
-            Cài đặt giao diện
+            Cá nhân hóa giao diện
           </h1>
           <p className="mt-0.5 text-xs text-[var(--text-muted)] sm:text-sm">
-            Chọn theme, bật/tắt bảng cầu và tùy chỉnh hiệu ứng giả lập suy nghĩ.
+            9 theme, style nút, style bảng, style kết quả, animation và icon APK.
           </p>
         </div>
 
@@ -73,44 +148,52 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
           className="btn-3d btn-3d-neutral px-3.5 py-2 text-xs"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Khôi phục mặc định</span>
+          <span>Mặc định</span>
         </button>
       </div>
 
-      {/* 4 Theme Selector */}
-      <section aria-label="Chọn theme" className="space-y-2.5">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-sm font-bold text-[var(--text)]">
-            Giao diện (4 theme)
-          </h2>
-          <span className="font-mono-num text-xs text-[var(--text-muted)]">
-            Tự động lưu trên trình duyệt
-          </span>
-        </div>
+      {/* Category Sub-Tabs */}
+      <div className="board-scroll flex items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+        {tabs.map((tab) => {
+          const active = section === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSection(tab.id)}
+              className="shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              style={{
+                backgroundColor: active ? 'var(--accent)' : 'transparent',
+                color: active ? 'var(--accent-text)' : 'var(--text-muted)',
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Section 1: 9 Themes */}
+      {section === 'themes' && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {THEMES.map((theme) => {
             const isActive = settings.theme === theme.id;
             const p = theme.preview;
-
             return (
               <button
                 key={theme.id}
                 type="button"
-                onClick={() => selectTheme(theme.id)}
+                onClick={() => update('theme', theme.id as ThemeId)}
                 aria-pressed={isActive}
-                className="group relative flex h-full cursor-pointer flex-col overflow-hidden text-left transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                className="flex h-full cursor-pointer flex-col overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 style={{
                   backgroundColor: p.surface,
                   border: `1.5px solid ${isActive ? p.accent : p.border}`,
                   borderRadius: '14px',
-                  boxShadow: isActive
-                    ? `0 12px 28px -10px ${p.accent}55`
-                    : '0 6px 18px -10px rgba(0,0,0,0.5)',
                 }}
               >
                 <div
-                  className="relative p-3"
+                  className="p-3"
                   style={{
                     backgroundColor: p.bg,
                     borderBottom: `1px solid ${p.border}`,
@@ -119,7 +202,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                       : '"Plus Jakarta Sans", sans-serif',
                   }}
                 >
-                  <div className="mb-2.5 flex items-center justify-between">
+                  <div className="mb-2 flex items-center justify-between">
                     <span
                       className="text-[11px] font-semibold"
                       style={{ color: p.muted }}
@@ -155,16 +238,12 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                     </div>
                     <div className="flex items-center gap-1">
                       <span
-                        className="h-4 w-4 rounded-full"
-                        style={{
-                          background: `radial-gradient(circle at 30% 30%, #fff4, ${p.low} 60%, ${p.lowLip})`,
-                        }}
+                        className="h-3.5 w-3.5 rounded-full"
+                        style={{ backgroundColor: p.low }}
                       />
                       <span
-                        className="h-4 w-4 rounded-full"
-                        style={{
-                          background: `radial-gradient(circle at 30% 30%, #fff4, ${p.high} 60%, ${p.highLip})`,
-                        }}
+                        className="h-3.5 w-3.5 rounded-full"
+                        style={{ backgroundColor: p.high }}
                       />
                     </div>
                   </div>
@@ -176,9 +255,9 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                         backgroundColor: p.low,
                         boxShadow: `0 2.5px 0 ${p.lowLip}`,
                         color:
-                          theme.id === 'codex' || theme.id === 'lite'
-                            ? '#051621'
-                            : '#ffffff',
+                          theme.isLight || theme.id === 'atelier' || theme.id === 'claude'
+                            ? '#ffffff'
+                            : '#0b0e14',
                       }}
                     >
                       L
@@ -189,9 +268,9 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                         backgroundColor: p.high,
                         boxShadow: `0 2.5px 0 ${p.highLip}`,
                         color:
-                          theme.id === 'atelier' || theme.id === 'lite'
-                            ? '#ffffff'
-                            : '#081b15',
+                          theme.id === 'codex' || theme.id === 'claude' || theme.id === 'forest'
+                            ? '#0b0e14'
+                            : '#ffffff',
                       }}
                     >
                       H
@@ -201,7 +280,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                       style={{
                         backgroundColor: p.accent,
                         boxShadow: `0 2.5px 0 ${p.accentLip}`,
-                        color: '#111111',
+                        color: theme.isLight ? '#ffffff' : '#111315',
                       }}
                     >
                       Dự đoán
@@ -209,16 +288,11 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                   </div>
                 </div>
 
-                <div className="flex flex-1 flex-col p-3.5">
+                <div className="flex flex-1 flex-col p-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h3
                       className="text-sm font-bold"
-                      style={{
-                        color: p.text,
-                        fontFamily: p.isMono
-                          ? '"JetBrains Mono", monospace'
-                          : 'var(--font-display)',
-                      }}
+                      style={{ color: p.text }}
                     >
                       {theme.name}
                     </h3>
@@ -240,91 +314,304 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
             );
           })}
         </div>
-      </section>
+      )}
 
-      {/* Boards & Thinking Simulation */}
-      <section className="surface-card divide-y divide-[var(--border)] p-0">
-        <ToggleRow
-          title="Hiển thị Bảng Đường Rồng"
-          description="Bật hoặc tắt bảng đường rồng (Big Road) trên màn hình chính."
-          checked={settings.showBigRoad}
-          onToggle={() =>
-            onChange({ ...settings, showBigRoad: !settings.showBigRoad })
-          }
-        />
-        <ToggleRow
-          title="Hiển thị Bảng Hạt"
-          description="Bật hoặc tắt bảng hạt (Bead Plate 6 hàng) trên màn hình chính."
-          checked={settings.showBeadPlate}
-          onToggle={() =>
-            onChange({ ...settings, showBeadPlate: !settings.showBeadPlate })
-          }
-        />
-        <ToggleRow
-          title="Giả lập thinking (mô phỏng suy nghĩ)"
-          description="Khi nhấn Dự đoán sẽ chạy hiệu ứng phân tích ngắn trước khi hiện tỷ lệ. Chỉ là hiệu ứng giao diện, không phải AI."
-          checked={settings.simulateThinking}
-          onToggle={() =>
-            onChange({
-              ...settings,
-              simulateThinking: !settings.simulateThinking,
-            })
-          }
-        />
-      </section>
+      {/* Section 2: Layout & Sizes */}
+      {section === 'layout' && (
+        <div className="space-y-4">
+          <section className="surface-card divide-y divide-[var(--border)]">
+            {/* UI Scale slider */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--text)]">
+                  Tỷ lệ kích thước UI/UX
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  Phóng to hoặc thu nhỏ toàn bộ cỡ chữ và thành phần ({Math.round(settings.uiScale * 100)}%).
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min={0.85}
+                  max={1.15}
+                  step={0.05}
+                  value={settings.uiScale}
+                  onChange={(e) => update('uiScale', parseFloat(e.target.value))}
+                  aria-label="Tỷ lệ kích thước UI/UX"
+                  className="h-2 w-36 cursor-pointer accent-[var(--accent)]"
+                />
+                <span className="font-mono-num w-11 text-right text-xs font-bold text-[var(--text)]">
+                  {Math.round(settings.uiScale * 100)}%
+                </span>
+              </div>
+            </div>
 
-      {/* Display preferences */}
-      <section className="surface-card divide-y divide-[var(--border)] p-0">
-        <ToggleRow
-          title="Hiệu ứng chuyển động"
-          description="Bật hiệu ứng rơi hạt, nối đường rồng và chuyển cảnh mượt mà."
-          checked={settings.animations}
-          onToggle={() =>
-            onChange({ ...settings, animations: !settings.animations })
-          }
-        />
-        <ToggleRow
-          title="Hiển thị số thứ tự trên hạt"
-          description="Gắn số phiên nhỏ ở góc mỗi hạt trên dải lịch sử ngang và bảng hạt."
-          checked={settings.showBeadIndex}
-          onToggle={() =>
-            onChange({ ...settings, showBeadIndex: !settings.showBeadIndex })
-          }
-        />
+            <SegmentedRow<SpacingDensity>
+              title="Mật độ khoảng cách"
+              description="Điều chỉnh khe hở giữa các vùng hiển thị."
+              value={settings.spacingDensity}
+              options={[
+                { value: 'tight', label: 'Gọn' },
+                { value: 'normal', label: 'Chuẩn' },
+                { value: 'spacious', label: 'Thoáng' },
+              ]}
+              onSelect={(v) => update('spacingDensity', v)}
+            />
 
-        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-5">
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--text)]">
-              Kích thước ô bảng
-            </h3>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              Chế độ Tự động giúp toàn bộ trang vừa khít màn hình mà không cần cuộn.
-            </p>
-          </div>
+            <SegmentedRow<ButtonPosition>
+              title="Vị trí cụm nút bấm"
+              description="Đặt thanh nút ở dưới đáy hoặc ngay dưới khung kết quả."
+              value={settings.buttonPosition}
+              options={[
+                { value: 'bottom', label: 'Dưới đáy' },
+                { value: 'top', label: 'Trên đỉnh' },
+              ]}
+              onSelect={(v) => update('buttonPosition', v)}
+            />
 
-          <div className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--grid-bg)] p-1">
-            {SIZE_OPTIONS.map((opt) => {
-              const active = settings.boardSize === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() =>
-                    onChange({ ...settings, boardSize: opt.value })
-                  }
-                  className="cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  style={{
-                    backgroundColor: active ? 'var(--accent)' : 'transparent',
-                    color: active ? 'var(--accent-text)' : 'var(--text-muted)',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+            <SegmentedRow<ButtonLayout>
+              title="Bố cục nút bấm"
+              description="Tự động theo máy, kiểu điện thoại, kiểu iPad 2 tay, hoặc đảo vị trí H ↔ L."
+              value={settings.buttonLayout}
+              options={[
+                { value: 'auto', label: 'Tự động' },
+                { value: 'phone', label: 'Điện thoại' },
+                { value: 'tablet', label: 'iPad 2 tay' },
+                { value: 'reverse', label: 'Đảo H ↔ L' },
+              ]}
+              onSelect={(v) => update('buttonLayout', v)}
+            />
+
+            <SegmentedRow<ButtonHeight>
+              title="Chiều cao nút bấm"
+              value={settings.buttonHeight}
+              options={[
+                { value: 'compact', label: 'Gọn' },
+                { value: 'normal', label: 'Chuẩn' },
+                { value: 'tall', label: 'Lớn' },
+              ]}
+              onSelect={(v) => update('buttonHeight', v)}
+            />
+
+            <SegmentedRow<ResultHeight>
+              title="Chiều cao vùng kết quả"
+              value={settings.resultHeight}
+              options={[
+                { value: 'compact', label: 'Gọn' },
+                { value: 'normal', label: 'Chuẩn' },
+                { value: 'tall', label: 'Lớn' },
+              ]}
+              onSelect={(v) => update('resultHeight', v)}
+            />
+
+            <SegmentedRow<BoardRatio>
+              title="Tỷ lệ không gian hai bảng"
+              value={settings.boardRatio}
+              options={[
+                { value: 'balanced', label: 'Cân bằng 1:1' },
+                { value: 'dragon', label: 'Ưu tiên Rồng' },
+                { value: 'bead', label: 'Ưu tiên Hạt' },
+              ]}
+              onSelect={(v) => update('boardRatio', v)}
+            />
+
+            <SegmentedRow<BoardSize>
+              title="Kích thước ô bảng"
+              value={settings.boardSize}
+              options={[
+                { value: 'auto', label: 'Tự động' },
+                { value: 'compact', label: 'Gọn' },
+                { value: 'regular', label: 'Chuẩn' },
+                { value: 'large', label: 'Lớn' },
+              ]}
+              onSelect={(v) => update('boardSize', v)}
+            />
+          </section>
+
+          <section className="surface-card divide-y divide-[var(--border)]">
+            <ToggleRow
+              title="Hiển thị Bảng Đường Rồng"
+              description="Bật hoặc tắt bảng đường rồng (Big Road) trên màn hình chính."
+              checked={settings.showBigRoad}
+              onToggle={() => update('showBigRoad', !settings.showBigRoad)}
+            />
+            <ToggleRow
+              title="Hiển thị Bảng Hạt"
+              description="Bật hoặc tắt bảng hạt (Bead Plate 6 hàng) trên màn hình chính."
+              checked={settings.showBeadPlate}
+              onToggle={() => update('showBeadPlate', !settings.showBeadPlate)}
+            />
+            <ToggleRow
+              title="Hiển thị số thứ tự trên hạt"
+              description="Gắn số phiên nhỏ ở góc mỗi hạt trên dải 15 hạt và bảng hạt."
+              checked={settings.showBeadIndex}
+              onToggle={() => update('showBeadIndex', !settings.showBeadIndex)}
+            />
+          </section>
         </div>
-      </section>
+      )}
+
+      {/* Section 3: Visual Styles */}
+      {section === 'styles' && (
+        <div className="space-y-4">
+          <section className="surface-card divide-y divide-[var(--border)]">
+            <SegmentedRow<ResultStyle>
+              title="Style Tỷ lệ dự đoán tiếp theo"
+              description="Đổi cách bố trí khu vực kết quả dự đoán."
+              value={settings.resultStyle}
+              options={[
+                { value: 'hero', label: 'Hero' },
+                { value: 'cards', label: 'Hai thẻ' },
+                { value: 'split', label: 'Thanh lớn' },
+                { value: 'compact', label: 'Gọn' },
+              ]}
+              onSelect={(v) => update('resultStyle', v)}
+            />
+
+            <SegmentedRow<ButtonStyle>
+              title="Style nút bấm"
+              description="Chọn nút 3D nổi, phẳng, viền hoặc bo tròn."
+              value={settings.buttonStyle}
+              options={[
+                { value: '3d', label: '3D Nổi' },
+                { value: 'flat', label: 'Phẳng' },
+                { value: 'outline', label: 'Viền' },
+                { value: 'pill', label: 'Bo tròn' },
+              ]}
+              onSelect={(v) => update('buttonStyle', v)}
+            />
+
+            <SegmentedRow<BoardStyle>
+              title="Style bảng cầu"
+              description="Áp dụng cho cả Bảng Đường Rồng và Bảng Hạt."
+              value={settings.boardStyle}
+              options={[
+                { value: 'classic', label: 'Kinh điển' },
+                { value: 'filled', label: 'Khối đầy' },
+                { value: 'minimal', label: 'Tối giản' },
+                { value: 'bordered', label: 'Viền đậm' },
+              ]}
+              onSelect={(v) => update('boardStyle', v)}
+            />
+
+            <SegmentedRow<AnimationStyle>
+              title="Style hiệu ứng animation"
+              description="Kiểu rơi hạt, vòng đường rồng và chuyển cảnh."
+              value={settings.animationStyle}
+              options={[
+                { value: 'spring', label: 'Nảy đàn hồi' },
+                { value: 'smooth', label: 'Mượt nhẹ' },
+                { value: 'zoom', label: 'Phóng to' },
+                { value: 'instant', label: 'Tức thì' },
+              ]}
+              onSelect={(v) => update('animationStyle', v)}
+            />
+          </section>
+
+          <section className="surface-card divide-y divide-[var(--border)]">
+            <ToggleRow
+              title="Hiệu ứng chuyển động"
+              description="Tự động tắt khi dùng theme Lite 60fps hoặc kiểu Tức thì."
+              checked={settings.animations}
+              onToggle={() => update('animations', !settings.animations)}
+            />
+            <ToggleRow
+              title="Giả lập thinking (mô phỏng suy nghĩ)"
+              description="Chạy hiệu ứng phân tích ngắn trước khi hiện tỷ lệ. Chỉ là hiệu ứng giao diện, không phải AI."
+              checked={settings.simulateThinking}
+              onToggle={() =>
+                update('simulateThinking', !settings.simulateThinking)
+              }
+            />
+          </section>
+        </div>
+      )}
+
+      {/* Section 4: Launch Animation & APK Icon Style */}
+      {section === 'launch' && (
+        <div className="space-y-4">
+          <section className="surface-card divide-y divide-[var(--border)]">
+            <SegmentedRow<LaunchAnimStyle>
+              title="Animation lúc mở app / APK"
+              description="Hiệu ứng splash khi khởi động ứng dụng."
+              value={settings.launchAnimStyle}
+              options={[
+                { value: 'ring', label: 'Vòng rồng' },
+                { value: 'pulse', label: 'Nhịp sáng' },
+                { value: 'curtain', label: 'Mở màn' },
+                { value: 'none', label: 'Tắt' },
+              ]}
+              onSelect={(v) => update('launchAnimStyle', v)}
+            />
+
+            <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--text)]">
+                  Xem thử hiệu ứng mở app
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  Chạy ngay animation đã chọn trên toàn màn hình.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onPreviewLaunch}
+                disabled={settings.launchAnimStyle === 'none'}
+                className="btn-3d btn-3d-accent px-4 py-2 text-xs"
+              >
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Xem thử</span>
+              </button>
+            </div>
+          </section>
+
+          <section className="surface-card p-4 sm:p-5">
+            <div className="mb-3">
+              <h3 className="text-sm font-semibold text-[var(--text)]">
+                Style icon APK
+              </h3>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Bản web đổi logo trực tiếp; bản APK Native Kotlin sẽ đổi icon ngoài màn hình chính Android qua activity-alias.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {ICON_STYLES.map((icon) => {
+                const active = settings.appIconStyle === icon.id;
+                return (
+                  <button
+                    key={icon.id}
+                    type="button"
+                    onClick={() => update('appIconStyle', icon.id as AppIconStyle)}
+                    aria-pressed={active}
+                    className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    style={{
+                      backgroundColor: active
+                        ? 'var(--surface-2)'
+                        : 'var(--grid-bg)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    }}
+                  >
+                    <AppIconMark styleId={icon.id} size={52} className="rounded-xl" />
+                    <span className="text-xs font-bold text-[var(--text)]">
+                      {icon.name}
+                    </span>
+                    <span
+                      className="text-[10px] font-semibold"
+                      style={{
+                        color: active ? 'var(--accent)' : 'var(--text-subtle)',
+                      }}
+                    >
+                      {active ? 'Đang chọn' : 'Chọn icon'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
