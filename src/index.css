@@ -1,0 +1,483 @@
+@import "tailwindcss";
+
+/* ── Theme 1: Atelier Obsidian (Studio Dark · Emerald / Crimson / Amber) ── */
+:root,
+[data-theme="atelier"] {
+  --bg: #0b0e14;
+  --bg-accent: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.12), transparent 60%);
+  --surface: #131822;
+  --surface-2: #19202e;
+  --surface-3: #222b3d;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #f3f6fb;
+  --text-muted: #93a0b8;
+  --text-subtle: #647189;
+
+  --accent: #f59e0b;
+  --accent-top: #fbbf24;
+  --accent-lip: #b45309;
+  --accent-glow: rgba(245, 158, 11, 0.32);
+  --accent-text: #161103;
+
+  --low: #10b981;
+  --low-top: #34d399;
+  --low-lip: #047857;
+  --low-soft: rgba(16, 185, 129, 0.14);
+  --low-glow: rgba(16, 185, 129, 0.38);
+  --low-text: #ffffff;
+
+  --high: #f43f5e;
+  --high-top: #fb7185;
+  --high-lip: #be123c;
+  --high-soft: rgba(244, 63, 94, 0.14);
+  --high-glow: rgba(244, 63, 94, 0.38);
+  --high-text: #ffffff;
+
+  --neutral-btn: #242d3e;
+  --neutral-top: #2f3a4f;
+  --neutral-lip: #0f141e;
+  --neutral-text: #e5ebf5;
+
+  --grid-bg: #0f141d;
+  --grid-line: rgba(255, 255, 255, 0.07);
+  --grid-line-strong: rgba(255, 255, 255, 0.14);
+
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-card: 16px;
+  --radius-btn: 12px;
+}
+
+/* ── Theme 2: Codex CLI (OpenAI Codex Terminal Vibe · Slate / Sky / Mint) ── */
+[data-theme="codex"] {
+  --bg: #0a0d12;
+  --bg-accent: radial-gradient(ellipse 75% 40% at 50% -10%, rgba(56, 189, 248, 0.11), transparent 65%);
+  --surface: #11161d;
+  --surface-2: #161d27;
+  --surface-3: #1e2734;
+  --border: #263142;
+  --border-strong: #394860;
+  --text: #e6edf3;
+  --text-muted: #8b9bb0;
+  --text-subtle: #5c6c82;
+
+  --accent: #38bdf8;
+  --accent-top: #7dd3fc;
+  --accent-lip: #0369a1;
+  --accent-glow: rgba(56, 189, 248, 0.3);
+  --accent-text: #061824;
+
+  --low: #38bdf8;
+  --low-top: #7dd3fc;
+  --low-lip: #0284c7;
+  --low-soft: rgba(56, 189, 248, 0.14);
+  --low-glow: rgba(56, 189, 248, 0.38);
+  --low-text: #051621;
+
+  --high: #4ade80;
+  --high-top: #86efac;
+  --high-lip: #15803d;
+  --high-soft: rgba(74, 222, 128, 0.14);
+  --high-glow: rgba(74, 222, 128, 0.35);
+  --high-text: #052010;
+
+  --neutral-btn: #1c2430;
+  --neutral-top: #263142;
+  --neutral-lip: #0a0e14;
+  --neutral-text: #dce6f2;
+
+  --grid-bg: #0c1016;
+  --grid-line: rgba(125, 211, 252, 0.08);
+  --grid-line-strong: rgba(125, 211, 252, 0.16);
+
+  --font-display: "JetBrains Mono", ui-monospace, monospace;
+  --font-body: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-card: 10px;
+  --radius-btn: 8px;
+}
+
+/* ── Theme 3: Claude Code CLI (Warm Charcoal · Terracotta / Sage Cream) ── */
+[data-theme="claude"] {
+  --bg: #151210;
+  --bg-accent: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(217, 119, 87, 0.14), transparent 62%);
+  --surface: #1d1916;
+  --surface-2: #25201c;
+  --surface-3: #2f2823;
+  --border: rgba(245, 226, 206, 0.1);
+  --border-strong: rgba(245, 226, 206, 0.2);
+  --text: #f6efe6;
+  --text-muted: #b5a697;
+  --text-subtle: #827467;
+
+  --accent: #d97757;
+  --accent-top: #e89476;
+  --accent-lip: #96452b;
+  --accent-glow: rgba(217, 119, 87, 0.34);
+  --accent-text: #1c0f0a;
+
+  --low: #d97757;
+  --low-top: #e89476;
+  --low-lip: #9c492e;
+  --low-soft: rgba(217, 119, 87, 0.16);
+  --low-glow: rgba(217, 119, 87, 0.38);
+  --low-text: #ffffff;
+
+  --high: #7eb2a1;
+  --high-top: #9fcec0;
+  --high-lip: #487568;
+  --high-soft: rgba(126, 178, 161, 0.15);
+  --high-glow: rgba(126, 178, 161, 0.34);
+  --high-text: #0f1d18;
+
+  --neutral-btn: #2a241f;
+  --neutral-top: #372f29;
+  --neutral-lip: #110e0c;
+  --neutral-text: #f0e6db;
+
+  --grid-bg: #171411;
+  --grid-line: rgba(245, 226, 206, 0.08);
+  --grid-line-strong: rgba(245, 226, 206, 0.16);
+
+  --font-display: "DM Sans", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-card: 12px;
+  --radius-btn: 10px;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 240ms ease, color 240ms ease;
+  }
+
+  body {
+    background-image: var(--bg-accent);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  transition: background-color 240ms ease, border-color 240ms ease;
+}
+
+/* ── Sculpted 3D Tactile Push Buttons ── */
+.btn-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  user-select: none;
+  transform: translateY(0);
+  transition:
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 140ms ease;
+}
+
+.btn-3d:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(4px);
+}
+
+.btn-3d:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btn-3d:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.btn-3d-low {
+  background: linear-gradient(180deg, var(--low-top) 0%, var(--low) 65%);
+  color: var(--low-text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 5px 0 var(--low-lip),
+    0 10px 22px -6px var(--low-glow);
+}
+.btn-3d-low:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 0 var(--low-lip),
+    0 14px 26px -6px var(--low-glow);
+}
+.btn-3d-low:active:not(:disabled) {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.25),
+    0 1px 0 var(--low-lip),
+    0 3px 8px -2px var(--low-glow);
+}
+
+.btn-3d-high {
+  background: linear-gradient(180deg, var(--high-top) 0%, var(--high) 65%);
+  color: var(--high-text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 5px 0 var(--high-lip),
+    0 10px 22px -6px var(--high-glow);
+}
+.btn-3d-high:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 0 var(--high-lip),
+    0 14px 26px -6px var(--high-glow);
+}
+.btn-3d-high:active:not(:disabled) {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.25),
+    0 1px 0 var(--high-lip),
+    0 3px 8px -2px var(--high-glow);
+}
+
+.btn-3d-accent {
+  background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent) 65%);
+  color: var(--accent-text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 5px 0 var(--accent-lip),
+    0 10px 24px -6px var(--accent-glow);
+}
+.btn-3d-accent:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 6px 0 var(--accent-lip),
+    0 14px 28px -6px var(--accent-glow);
+}
+.btn-3d-accent:active:not(:disabled) {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.22),
+    0 1px 0 var(--accent-lip),
+    0 3px 10px -2px var(--accent-glow);
+}
+
+.btn-3d-neutral {
+  background: linear-gradient(180deg, var(--neutral-top) 0%, var(--neutral-btn) 75%);
+  color: var(--neutral-text);
+  border-color: var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 4px 0 var(--neutral-lip),
+    0 8px 16px -6px rgba(0, 0, 0, 0.45);
+}
+.btn-3d-neutral:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 5px 0 var(--neutral-lip),
+    0 10px 20px -6px rgba(0, 0, 0, 0.5);
+}
+.btn-3d-neutral:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.35),
+    0 1px 0 var(--neutral-lip),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ── 3D Glossy Bead Sphere (Bead Plate) ── */
+.bead-sphere-low {
+  background: radial-gradient(circle at 32% 28%, var(--low-top) 0%, var(--low) 58%, var(--low-lip) 100%);
+  color: var(--low-text);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.bead-sphere-high {
+  background: radial-gradient(circle at 32% 28%, var(--high-top) 0%, var(--high) 58%, var(--high-lip) 100%);
+  color: var(--high-text);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+/* ── 3D Hollow Ring (Big Road / Dragon Road) ── */
+.road-ring-low {
+  border-color: var(--low);
+  color: var(--low-top);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.1), var(--low-soft) 75%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 2px rgba(255, 255, 255, 0.16);
+}
+
+.road-ring-high {
+  border-color: var(--high);
+  color: var(--high-top);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.1), var(--high-soft) 75%);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 2px rgba(255, 255, 255, 0.16);
+}
+
+/* ── Custom Crisp Horizontal Scrollbar for Boards ── */
+.board-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.board-scroll::-webkit-scrollbar {
+  height: 7px;
+  width: 7px;
+}
+.board-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.board-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 999px;
+}
+
+/* ── Animations ── */
+@keyframes beadPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) translateY(-6px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes roadDrop {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) translateY(-10px);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.08) translateY(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes panelIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes resultPop {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes latestRing {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--ring-color, var(--accent-glow));
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--ring-color, var(--accent-glow));
+  }
+}
+
+.anim-bead-pop {
+  animation: beadPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-road-drop {
+  animation: roadDrop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-panel-in {
+  animation: panelIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-result-pop {
+  animation: resultPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-latest-low {
+  --ring-color: var(--low-glow);
+  animation: latestRing 1.8s ease-in-out infinite;
+}
+
+.anim-latest-high {
+  --ring-color: var(--high-glow);
+  animation: latestRing 1.8s ease-in-out infinite;
+}
+
+/* Disable animations when user toggles off or prefers reduced motion */
+[data-animations="off"] .anim-bead-pop,
+[data-animations="off"] .anim-road-drop,
+[data-animations="off"] .anim-panel-in,
+[data-animations="off"] .anim-result-pop,
+[data-animations="off"] .anim-latest-low,
+[data-animations="off"] .anim-latest-high,
+[data-animations="off"] .bar-transition {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-bead-pop,
+  .anim-road-drop,
+  .anim-panel-in,
+  .anim-result-pop,
+  .anim-latest-low,
+  .anim-latest-high,
+  .btn-3d {
+    animation: none !important;
+    transition: none !important;
+  }
+}

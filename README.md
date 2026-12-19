@@ -1,11 +1,25 @@
-<div align="center">
+# TestLogic
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Ứng dụng React (Vite + TypeScript) để kiểm chứng thuật toán thống kê cục bộ, được viết lại từ ứng dụng Android Kotlin gốc.
 
-  <h1>Built with AI Studio</h2>
+## Tính năng
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- Nhập hoặc thêm nhanh các phiên `L`/`H`.
+- Tính hai tỷ lệ theo logic đã trích xuất: chia nguyên (`Math.trunc(lowCount * 100 / total)`); nếu kết quả bằng 50 thì dùng random 47/53.
+- Cần ít nhất 10 phiên.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+Ứng dụng chỉ để kiểm chứng logic, không phải AI và không đảm bảo thắng cược.
 
-</div>
+## Chạy và Build
+
+```bash
+npm install
+npm run dev
+```
+
+Để kiểm tra kiểu dữ liệu và build bản production:
+
+```bash
+npm run lint
+npm run build
+```
