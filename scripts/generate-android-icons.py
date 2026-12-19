@@ -90,22 +90,25 @@ def write_adaptive_xml(anydpi_dir: Path, name: str, bg_color_name: str, fg_mipma
     (anydpi_dir / f"{name}_round.xml").write_text(xml, encoding="utf-8")
 
 
-def main() -> None:
+import argparse
+
+
+def generate_for_res_dir(res_dir: Path, include_aliases: bool = True) -> None:
     if not SRC_ICON.exists():
         raise FileNotFoundError(f"Source icon not found: {SRC_ICON}")
-    if not RES_DIR.exists():
-        raise FileNotFoundError(f"Android res directory not found: {RES_DIR}")
+    res_dir.mkdir(parents=True, exist_ok=True)
 
     obsidian_img = Image.open(SRC_ICON).convert("RGBA")
     artworks: dict[str, Image.Image] = {"obsidian": obsidian_img}
-    for variant, colors in ICON_VARIANTS.items():
-        if variant != "obsidian":
-            artworks[variant] = draw_emblem_artwork(
-                colors["bg"], colors["ring"], colors["dot"], colors["accent"], size=512
-            )
+    if include_aliases:
+        for variant, colors in ICON_VARIANTS.items():
+            if variant != "obsidian":
+                artworks[variant] = draw_emblem_artwork(
+                    colors["bg"], colors["ring"], colors["dot"], colors["accent"], size=512
+                )
 
     for folder, (legacy_px, fg_px) in DENSITIES.items():
-        out_dir = RES_DIR / folder
+        out_dir = res_dir / folder
         out_dir.mkdir(parents=True, exist_ok=True)
 
         # Default ic_launcher (obsidian)
@@ -113,37 +116,57 @@ def main() -> None:
         make_round_icon(obsidian_img, legacy_px).save(out_dir / "ic_launcher_round.png", "PNG")
         make_adaptive_foreground(obsidian_img, fg_px).save(out_dir / "ic_launcher_foreground.png", "PNG")
 
-        # Named icon variants for activity-alias switching
-        for variant, art in artworks.items():
-            make_square_icon(art, legacy_px).save(out_dir / f"ic_launcher_{variant}.png", "PNG")
-            make_round_icon(art, legacy_px).save(out_dir / f"ic_launcher_{variant}_round.png", "PNG")
-            make_adaptive_foreground(art, fg_px).save(out_dir / f"ic_launcher_{variant}_foreground.png", "PNG")
+        if include_aliases:
+            for variant, art in artworks.items():
+                make_square_icon(art, legacy_px).save(out_dir / f"ic_launcher_{variant}.png", "PNG")
+                make_round_icon(art, legacy_px).save(out_dir / f"ic_launcher_{variant}_round.png", "PNG")
+                make_adaptive_foreground(art, fg_px).save(out_dir / f"ic_launcher_{variant}_foreground.png", "PNG")
 
-    values_dir = RES_DIR / "values"
+    values_dir = res_dir / "values"
     values_dir.mkdir(parents=True, exist_ok=True)
     color_lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
         "<resources>",
         f'    <color name="ic_launcher_background">{ICON_VARIANTS["obsidian"]["bg"]}</color>',
     ]
-    for variant, colors in ICON_VARIANTS.items():
-        color_lines.append(f'    <color name="ic_launcher_bg_{variant}">{colors["bg"]}</color>')
+    if include_aliases:
+        for variant, colors in ICON_VARIANTS.items():
+            color_lines.append(f'    <color name="ic_launcher_bg_{variant}">{colors["bg"]}</color>')
     color_lines.append("</resources>\n")
     (values_dir / "ic_launcher_background.xml").write_text("\n".join(color_lines), encoding="utf-8")
 
-    anydpi_dir = RES_DIR / "mipmap-anydpi-v26"
+    anydpi_dir = res_dir / "mipmap-anydpi-v26"
     anydpi_dir.mkdir(parents=True, exist_ok=True)
     write_adaptive_xml(anydpi_dir, "ic_launcher", "ic_launcher_background", "ic_launcher_foreground")
-    for variant in ICON_VARIANTS:
-        write_adaptive_xml(
-            anydpi_dir,
-            f"ic_launcher_{variant}",
-            f"ic_launcher_bg_{variant}",
-            f"ic_launcher_{variant}_foreground",
-        )
+    if include_aliases:
+        for variant in ICON_VARIANTS:
+            write_adaptive_xml(
+                anydpi_dir,
+                f"ic_launcher_{variant}",
+                f"ic_launcher_bg_{variant}",
+                f"ic_launcher_{variant}_foreground",
+            )
 
-    print("Generated default + 4 switchable Android launcher icon sets successfully.")
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--res-dir",
+        type=str,
+        default=str(RES_DIR),
+        help="Target Android res directory",
+    )
+    parser.add_argument(
+        "--base-only",
+        action="store_true",
+        help="Generate only base ic_launcher icons (no activity-alias variants)",
+    )
+    args = parser.parse_args()
+    generate_for_res_dir(Path(args.res_dir), include_aliases=not args.base_only)
+    mode = "base" if args.base_only else "default + 4 switchable"
+    print(f"Generated {mode} Android launcher icon set in {args.res_dir} successfully.")
 
 
 if __name__ == "__main__":
     main()
+

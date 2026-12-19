@@ -29,10 +29,14 @@ npm run lint
 npm run build
 ```
 
-## Build APK Native Kotlin bằng GitHub Actions
+## Build 3 bản APK & Benchmark bằng GitHub Actions
 
-Workflow `.github/workflows/build-apk.yml` sẽ chạy `scripts/generate-android-icons.py` để tạo đủ 4 bộ icon launcher và biên dịch trực tiếp project **Native Kotlin (Jetpack Compose)** trong `android-native/` (không dùng WebView):
+Workflow `.github/workflows/build-apk.yml` sẽ tự động build song song **3 bản APK** (cài được cùng lúc trên một máy vì khác package ID) và chạy **test so sánh hiệu năng** ngay trong GitHub Actions:
 
-1. Đồng bộ code lên nhánh `redesigned` hoặc `main` trên GitHub.
-2. Mở tab **Actions** trên GitHub.
-3. Chờ job `build-native-apk` hoàn tất và tải **`TestLogic-native-kotlin-apk`** trong mục **Artifacts** để lấy `app-debug.apk`.
+1. **`TestLogic-1-native-kotlin-apk`** (`android-native/` · `com.duyundz.testlogic`): 100% Native Kotlin (Jetpack Compose), không dùng WebView, hỗ trợ 4 icon APK thật qua `activity-alias`.
+2. **`TestLogic-2-kotlin-webview-apk`** (`android-hybrid/` · `com.duyundz.testlogic.hybrid`): Vỏ Native Kotlin (header + cụm nút nhanh rung haptic) + WebView tăng tốc phần cứng kết nối `@JavascriptInterface` (`TestLogicBridge`) sang `PredictionEngine` Kotlin.
+3. **`TestLogic-3-pure-webview-apk`** (`android-webview/` · `com.duyundz.testlogic.webview`): WebView toàn màn hình chạy bundle React build từ `vite build --base=./`.
+4. **`TestLogic-4-benchmark-report`**: Báo cáo so sánh thực tế dung lượng APK, DEX, web assets, thời gian build, tốc độ thuật toán Kotlin/JVM vs JS/V8, và benchmark runtime trên Android Emulator (Cold Start, RAM PSS, Frame Jank nếu runner hỗ trợ KVM) hiển thị trực tiếp trong mục **Summary** của workflow run.
+
+Cách lấy APK: đồng bộ code lên nhánh `redesigned` hoặc `main` trên GitHub → mở tab **Actions** → chọn run mới nhất → tải 3 APK và báo cáo trong mục **Artifacts**.
+
