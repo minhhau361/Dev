@@ -3637,7 +3637,7 @@ private fun SettingsScreen(
                     }
                 }
 
-                else -> {
+                3 -> {
                     SettingsCard(palette) {
                         OptionRow(palette, "Animation lúc mở app", LaunchAnimStyle.entries, settings.launchAnimStyle, { it.label }) {
                             onChange(settings.copy(launchAnimStyle = it))
@@ -3722,7 +3722,7 @@ private fun SettingsScreen(
                         }
                     }
                 }
-                4 -> {
+                else -> {
                     val cfg = LogicConfig(
                         mode = settings.logicMode,
                         window = settings.logicWindow,
