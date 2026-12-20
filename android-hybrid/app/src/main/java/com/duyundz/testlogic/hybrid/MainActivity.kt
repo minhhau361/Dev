@@ -5,7 +5,6 @@ import android.app.Activity
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -20,21 +19,17 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.view.WindowCompat
 import org.json.JSONObject
 
 /**
  * Hybrid Architecture:
- * Minimal obsidian native Kotlin shell (slim toggleable haptic bridge bar)
- * wrapping the hardware-accelerated React web app inside WebView at full visual fidelity,
+ * Native Kotlin View shell (header + tactile haptic quick-control bar)
+ * wrapping the hardware-accelerated React web app inside WebView,
  * connected via @JavascriptInterface to the native Kotlin PredictionEngine & RoadLogic.
  */
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
-    private lateinit var dock: LinearLayout
-    private lateinit var toggleDockBtn: TextView
-    private var dockVisible = false
 
     inner class TestLogicBridge {
         @JavascriptInterface
@@ -67,7 +62,7 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun engineInfo(): String = "Kotlin+WebView Bridge v2.1"
+        fun engineInfo(): String = "Kotlin+WebView Bridge v2.0"
 
         @JavascriptInterface
         fun hapticTap() {
@@ -77,25 +72,13 @@ class MainActivity : Activity() {
         }
     }
 
-    @Suppress("DEPRECATION")
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val bgDark = Color.parseColor("#0B0E14")
-        val surfaceDark = Color.parseColor("#111620")
-        val borderDark = Color.parseColor("#1F2838")
-
-        window.statusBarColor = bgDark
-        window.navigationBarColor = bgDark
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bgDark)
+            setBackgroundColor(Color.parseColor("#0B0E14"))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -103,82 +86,59 @@ class MainActivity : Activity() {
             fitsSystemWindows = true
         }
 
-        // Ultra-slim obsidian native bridge strip (keeps React UI prominent & spacious)
+        // Native Kotlin header strip
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(surfaceDark)
-            setPadding(dp(12), dp(4), dp(10), dp(4))
+            setBackgroundColor(Color.parseColor("#131822"))
+            val padH = dp(14)
+            val padV = dp(7)
+            setPadding(padH, padV, padH, padV)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
 
-        val statusDot = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(6), dp(6)).apply {
-                setMargins(0, 0, dp(6), 0)
-            }
+        val badge = TextView(this).apply {
+            text = "K+W HYBRID"
+            setTextColor(Color.parseColor("#161103"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(8), dp(3), dp(8), dp(3))
             background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
                 setColor(Color.parseColor("#F59E0B"))
+                cornerRadius = dp(6).toFloat()
             }
         }
 
         val title = TextView(this).apply {
-            text = "Hybrid · Kotlin Bridge"
-            setTextColor(Color.parseColor("#93A0B8"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+            text = "  TestLogic · Kotlin Shell + WebView"
+            setTextColor(Color.parseColor("#F3F6FB"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.DEFAULT_BOLD
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        toggleDockBtn = TextView(this).apply {
-            text = "Phím cứng ▾"
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
-            setPadding(dp(8), dp(2), dp(8), dp(2))
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#1A2231"))
-                setStroke(dp(1), borderDark)
-                cornerRadius = dp(6).toFloat()
-            }
-            setOnClickListener {
-                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                dockVisible = !dockVisible
-                dock.visibility = if (dockVisible) View.VISIBLE else View.GONE
-                text = if (dockVisible) "Ẩn phím ▴" else "Phím cứng ▾"
-            }
-        }
-
         val reloadBtn = TextView(this).apply {
-            text = "↻"
+            text = "Tải lại"
             setTextColor(Color.parseColor("#93A0B8"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setPadding(dp(8), dp(1), dp(2), dp(1))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(dp(8), dp(4), dp(4), dp(4))
             setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 webView.reload()
             }
         }
 
-        header.addView(statusDot)
+        header.addView(badge)
         header.addView(title)
-        header.addView(toggleDockBtn)
         header.addView(reloadBtn)
 
-        val topDivider = View(this).apply {
-            setBackgroundColor(borderDark)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
-        }
-
-        // Hardware-accelerated WebView loading bundled React app at exact 1:1 scale
+        // Hardware-accelerated WebView loading bundled React app
         webView = WebView(this).apply {
-            setBackgroundColor(bgDark)
+            setBackgroundColor(Color.parseColor("#0B0E14"))
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            overScrollMode = View.OVER_SCROLL_NEVER
-            isVerticalScrollBarEnabled = false
-            isHorizontalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
@@ -192,10 +152,6 @@ class MainActivity : Activity() {
                 allowContentAccess = true
                 useWideViewPort = true
                 loadWithOverviewMode = true
-                textZoom = 100
-                setSupportZoom(false)
-                builtInZoomControls = false
-                displayZoomControls = false
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mediaPlaybackRequiresUserGesture = false
             }
@@ -205,12 +161,11 @@ class MainActivity : Activity() {
             loadUrl("file:///android_asset/www/index.html")
         }
 
-        // Optional collapsible native Kotlin 3D haptic quick-control bar (collapsed by default so React UI isn't doubled)
-        dock = LinearLayout(this).apply {
+        // Native Kotlin tactile quick-control bar forwarding keyboard events into WebView
+        val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            visibility = View.GONE
-            setBackgroundColor(surfaceDark)
+            setBackgroundColor(Color.parseColor("#131822"))
             setPadding(dp(8), dp(6), dp(8), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -218,38 +173,18 @@ class MainActivity : Activity() {
             )
         }
 
-        fun makeActionButton(
-            label: String,
-            topHex: String,
-            faceHex: String,
-            lipHex: String,
-            textHex: String,
-            weight: Float,
-            jsKey: String
-        ): Button {
-            val lipDrawable = GradientDrawable().apply {
-                setColor(Color.parseColor(lipHex))
-                cornerRadius = dp(9).toFloat()
-            }
-            val faceDrawable = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor(topHex), Color.parseColor(faceHex))
-            ).apply {
-                cornerRadius = dp(9).toFloat()
-                setStroke(1, Color.parseColor("#44FFFFFF"))
-            }
-            val layered = LayerDrawable(arrayOf(lipDrawable, faceDrawable)).apply {
-                setLayerInset(1, 0, 0, 0, dp(3))
-            }
+        fun makeActionButton(label: String, colorHex: String, textHex: String, weight: Float, jsKey: String): Button {
             return Button(this).apply {
                 text = label
                 isAllCaps = false
                 setTextColor(Color.parseColor(textHex))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 typeface = Typeface.DEFAULT_BOLD
-                background = layered
-                setPadding(0, 0, 0, dp(2))
-                val lp = LinearLayout.LayoutParams(0, dp(36), weight)
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor(colorHex))
+                    cornerRadius = dp(10).toFloat()
+                }
+                val lp = LinearLayout.LayoutParams(0, dp(38), weight)
                 lp.setMargins(dp(3), 0, dp(3), 0)
                 layoutParams = lp
                 setOnClickListener {
@@ -259,13 +194,12 @@ class MainActivity : Activity() {
             }
         }
 
-        dock.addView(makeActionButton("L · Thấp", "#34D399", "#10B981", "#047857", "#FFFFFF", 1.15f, "l"))
-        dock.addView(makeActionButton("Hoàn tác", "#334155", "#242D3E", "#131926", "#E5EBF5", 0.9f, "Backspace"))
-        dock.addView(makeActionButton("Dự đoán", "#FBBF24", "#F59E0B", "#B45309", "#161103", 1.0f, "Enter"))
-        dock.addView(makeActionButton("H · Cao", "#FB7185", "#F43F5E", "#BE123C", "#FFFFFF", 1.15f, "h"))
+        dock.addView(makeActionButton("Native L", "#10B981", "#FFFFFF", 1.15f, "l"))
+        dock.addView(makeActionButton("Hoàn tác", "#242D3E", "#E5EBF5", 0.9f, "Backspace"))
+        dock.addView(makeActionButton("Dự đoán", "#F59E0B", "#161103", 1.0f, "Enter"))
+        dock.addView(makeActionButton("Native H", "#F43F5E", "#FFFFFF", 1.15f, "h"))
 
         root.addView(header)
-        root.addView(topDivider)
         root.addView(webView)
         root.addView(dock)
         setContentView(root)

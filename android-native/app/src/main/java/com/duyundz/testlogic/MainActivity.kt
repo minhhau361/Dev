@@ -71,17 +71,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -360,30 +355,6 @@ private fun TestLogicRoot() {
             .fillMaxSize()
             .background(palette.bg)
     ) {
-        if (!palette.forceNoMotion) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            palette.low.copy(alpha = if (palette.isLight) 0.08f else 0.14f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.5f, size.height * -0.05f),
-                        radius = max(size.width, size.height) * 0.62f
-                    )
-                )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            palette.high.copy(alpha = if (palette.isLight) 0.05f else 0.08f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.9f, size.height * 0.95f),
-                        radius = max(size.width, size.height) * 0.48f
-                    )
-                )
-            }
-        }
         CompositionLocalProvider(LocalDensity provides scaledDensity) {
             Column(
                 modifier = Modifier
@@ -795,7 +766,7 @@ private fun TopHeaderBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(50.dp)
-            .background(palette.surface.copy(alpha = if (palette.forceNoMotion) 1f else 0.88f))
+            .background(palette.bg)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -832,50 +803,25 @@ private fun TopHeaderBar(
 
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(9.dp))
-                .background(palette.gridBg)
-                .border(1.dp, palette.border, RoundedCornerShape(9.dp))
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(palette.surface)
+                .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             listOf(0 to "Bảng cầu", 1 to "Cài đặt").forEach { (idx, label) ->
                 val active = activeTab == idx
-                val fg = if (active) palette.accentText else palette.textMuted
-                Row(
+                Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(if (active) palette.accent else Color.Transparent)
                         .clickable { onSelectTab(idx) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.size(12.dp)) {
-                        if (idx == 0) {
-                            val cell = size.width * 0.42f
-                            val gap = size.width * 0.16f
-                            drawRoundRect(fg, Offset(0f, 0f), Size(cell, cell), CornerRadius(2f, 2f))
-                            drawRoundRect(fg, Offset(cell + gap, 0f), Size(cell, cell), CornerRadius(2f, 2f))
-                            drawRoundRect(fg, Offset(0f, cell + gap), Size(cell, cell), CornerRadius(2f, 2f))
-                            drawRoundRect(fg, Offset(cell + gap, cell + gap), Size(cell, cell), CornerRadius(2f, 2f))
-                        } else {
-                            val cx = size.width / 2f
-                            val cy = size.height / 2f
-                            drawCircle(fg, radius = size.minDimension * 0.34f, center = Offset(cx, cy), style = Stroke(width = 2f))
-                            drawCircle(fg, radius = size.minDimension * 0.13f, center = Offset(cx, cy))
-                            for (i in 0 until 4) {
-                                val angle = i * (kotlin.math.PI / 2.0)
-                                val sx = cx + (kotlin.math.cos(angle) * size.minDimension * 0.34f).toFloat()
-                                val sy = cy + (kotlin.math.sin(angle) * size.minDimension * 0.34f).toFloat()
-                                val ex = cx + (kotlin.math.cos(angle) * size.minDimension * 0.48f).toFloat()
-                                val ey = cy + (kotlin.math.sin(angle) * size.minDimension * 0.48f).toFloat()
-                                drawLine(fg, Offset(sx, sy), Offset(ex, ey), strokeWidth = 2f, cap = StrokeCap.Round)
-                            }
-                        }
-                    }
                     Text(
                         text = label,
-                        color = fg,
+                        color = if (active) palette.accentText else palette.textMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = palette.fontFamily,
@@ -1431,48 +1377,14 @@ private fun ResultStageView(
         }
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .height(boxHeight)
             .clip(cardShape)
             .background(palette.surface)
-            .border(
-                width = 1.dp,
-                color = when {
-                    errorText != null -> palette.high.copy(alpha = 0.7f)
-                    lLeads && !palette.forceNoMotion -> palette.low.copy(alpha = 0.45f)
-                    hLeads && !palette.forceNoMotion -> palette.high.copy(alpha = 0.45f)
-                    else -> palette.border
-                },
-                shape = cardShape
-            )
+            .border(1.dp, palette.border, cardShape)
     ) {
-        if (!palette.forceNoMotion && prediction != null && !isThinking) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val glowColor = when {
-                    lLeads -> palette.low
-                    hLeads -> palette.high
-                    else -> palette.accent
-                }
-                val cx = when {
-                    lLeads -> size.width * 0.18f
-                    hLeads -> size.width * 0.82f
-                    else -> size.width * 0.5f
-                }
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            glowColor.copy(alpha = if (palette.isLight) 0.10f else 0.18f),
-                            Color.Transparent
-                        ),
-                        center = Offset(cx, size.height * 0.4f),
-                        radius = size.width * 0.55f
-                    )
-                )
-            }
-        }
-        Column(modifier = Modifier.fillMaxSize()) {
         if (isThinking) {
             Box(
                 modifier = Modifier
@@ -2232,7 +2144,6 @@ private fun ResultStageView(
                 }
             }
         }
-        }
     }
 }
 
@@ -2274,42 +2185,13 @@ private fun ResultGaugeBar(
                     modifier = Modifier
                         .fillMaxHeight()
                         .weight(max(0.01f, lowRatio))
-                        .then(
-                            if (palette.forceNoMotion) {
-                                Modifier.background(palette.low)
-                            } else {
-                                Modifier.background(
-                                    Brush.horizontalGradient(
-                                        listOf(palette.lowTop, palette.low)
-                                    )
-                                )
-                            }
-                        )
+                        .background(palette.low)
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
                         .weight(max(0.01f, 1f - lowRatio))
-                        .then(
-                            if (palette.forceNoMotion) {
-                                Modifier.background(palette.high)
-                            } else {
-                                Modifier.background(
-                                    Brush.horizontalGradient(
-                                        listOf(palette.high, palette.highTop)
-                                    )
-                                )
-                            }
-                        )
-                )
-            }
-            if (!palette.forceNoMotion) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(0.36f)
-                        .align(Alignment.TopCenter)
-                        .background(Color.White.copy(alpha = 0.22f))
+                        .background(palette.high)
                 )
             }
         } else {
@@ -2325,155 +2207,8 @@ private fun ResultGaugeBar(
                 .fillMaxHeight()
                 .width(2.dp)
                 .align(Alignment.Center)
-                .background(Color(0xBB000000))
+                .background(Color(0x99000000))
         )
-    }
-}
-
-@Composable
-private fun BeadSphere(
-    palette: AppPalette,
-    token: Token,
-    size: Dp,
-    roundedSquare: Boolean = false,
-    isSelected: Boolean = false,
-    isLatest: Boolean = false,
-    showOutline: Boolean = false,
-    showIndex: Boolean = false,
-    indexNumber: Int = 0,
-    animate: Boolean = true,
-    fontSizeSp: Float = 11f,
-    onClick: (() -> Unit)? = null
-) {
-    val isLow = token == Token.L
-    val topColor = if (isLow) palette.lowTop else palette.highTop
-    val midColor = if (isLow) palette.low else palette.high
-    val lipColor = if (isLow) palette.lowLip else palette.highLip
-    val fgColor = if (isLow) palette.lowText else palette.highText
-    val shape = if (roundedSquare) RoundedCornerShape(6.dp) else CircleShape
-
-    val popScale = remember { Animatable(if (isLatest && animate) 0.55f else 1f) }
-    LaunchedEffect(isLatest, animate, indexNumber) {
-        if (isLatest && animate) {
-            popScale.snapTo(0.55f)
-            popScale.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium))
-        } else {
-            popScale.snapTo(1f)
-        }
-    }
-
-    val pulseAlpha = if (isLatest && animate && !palette.forceNoMotion) {
-        val inf = rememberInfiniteTransition(label = "beadPulse")
-        val a by inf.animateFloat(
-            initialValue = 0.25f,
-            targetValue = 0.85f,
-            animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "beadPulseA"
-        )
-        a
-    } else 0f
-
-    Box(
-        modifier = Modifier
-            .size(size)
-            .graphicsLayer {
-                scaleX = popScale.value
-                scaleY = popScale.value
-            }
-            .then(
-                if (onClick != null) Modifier.clickable { onClick() } else Modifier
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        if (pulseAlpha > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.18f
-                        scaleY = 1.18f
-                    }
-                    .clip(shape)
-                    .border(2.dp, midColor.copy(alpha = pulseAlpha * 0.7f), shape)
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .then(
-                    if (palette.forceNoMotion) {
-                        Modifier.background(midColor)
-                    } else {
-                        Modifier.background(Color.Transparent)
-                    }
-                )
-                .then(
-                    when {
-                        isSelected -> Modifier.border(2.dp, palette.accent, shape)
-                        showOutline -> Modifier.border(1.8.dp, Color(0x88FFFFFF), shape)
-                        else -> Modifier.border(1.dp, Color(0x36000000), shape)
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!palette.forceNoMotion) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val radialCenter = Offset(this.size.width * 0.32f, this.size.height * 0.28f)
-                    val radius = max(this.size.width, this.size.height) * 0.88f
-                    val brush = Brush.radialGradient(
-                        colors = listOf(topColor, midColor, lipColor),
-                        center = radialCenter,
-                        radius = radius
-                    )
-                    if (roundedSquare) {
-                        drawRoundRect(
-                            brush = brush,
-                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-                        )
-                    } else {
-                        drawCircle(brush = brush)
-                    }
-                    // Soft specular shine bubble top-left matching React glossy beads
-                    drawOval(
-                        color = Color.White.copy(alpha = if (palette.isLight) 0.42f else 0.36f),
-                        topLeft = Offset(this.size.width * 0.18f, this.size.height * 0.11f),
-                        size = Size(this.size.width * 0.38f, this.size.height * 0.22f)
-                    )
-                    // Subtle lower rim shadow
-                    drawOval(
-                        color = Color.Black.copy(alpha = 0.16f),
-                        topLeft = Offset(this.size.width * 0.20f, this.size.height * 0.80f),
-                        size = Size(this.size.width * 0.60f, this.size.height * 0.16f)
-                    )
-                }
-            }
-            Text(
-                text = token.name,
-                color = fgColor,
-                fontSize = fontSizeSp.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = palette.fontFamily
-            )
-            if (showIndex) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .clip(CircleShape)
-                        .background(palette.surface)
-                        .border(0.5.dp, palette.border, CircleShape)
-                        .padding(horizontal = 2.dp)
-                ) {
-                    Text(
-                        text = "$indexNumber",
-                        color = palette.text,
-                        fontSize = 6.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -2518,22 +2253,17 @@ private fun HistoryBeadStrip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = if (tokens.size > MAX_HISTORY_BEADS)
-                        "Lịch sử hạt · ${MAX_HISTORY_BEADS} gần nhất / ${tokens.size}"
-                    else "Lịch sử hạt · ${tokens.size} phiên",
-                    color = palette.text,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = palette.fontFamily,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = if (tokens.size > MAX_HISTORY_BEADS)
+                    "Lịch sử hạt · ${MAX_HISTORY_BEADS} gần nhất / ${tokens.size}"
+                else "Lịch sử hạt · ${tokens.size} phiên",
+                color = palette.text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = palette.fontFamily,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 text = if (activeGlobalIdx != null) "#${activeGlobalIdx + 1} ${tokens[activeGlobalIdx].name}" else "—",
                 color = when (activeGlobalIdx?.let { tokens[it] }) {
@@ -2551,7 +2281,7 @@ private fun HistoryBeadStrip(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(beadSize + 12.dp)
+                .height(beadSize + 10.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(palette.gridBg)
                 .border(1.dp, palette.border, RoundedCornerShape(8.dp))
@@ -2575,22 +2305,62 @@ private fun HistoryBeadStrip(
                 ) {
                     itemsIndexed(visibleTokens) { idx, token ->
                         val globalIdx = startIdx + idx
-                        val isLatest = globalIdx == tokens.lastIndex
-                        BeadSphere(
-                            palette = palette,
-                            token = token,
-                            size = beadSize,
-                            roundedSquare = false,
-                            isSelected = selectedGlobalIdx == globalIdx,
-                            isLatest = isLatest,
-                            showIndex = showIndex,
-                            indexNumber = globalIdx + 1,
-                            animate = animate,
-                            fontSizeSp = if (compact) 11f else 12f,
-                            onClick = {
-                                selectedGlobalIdx = if (selectedGlobalIdx == globalIdx) null else globalIdx
+                        val isLow = token == Token.L
+                        val isSelected = selectedGlobalIdx == globalIdx
+                        Box(
+                            modifier = Modifier
+                                .size(beadSize)
+                                .clip(CircleShape)
+                                .then(
+                                    if (palette.forceNoMotion) {
+                                        Modifier.background(if (isLow) palette.low else palette.high)
+                                    } else {
+                                        Modifier.background(
+                                            Brush.radialGradient(
+                                                listOf(
+                                                    if (isLow) palette.lowTop else palette.highTop,
+                                                    if (isLow) palette.low else palette.high,
+                                                    if (isLow) palette.lowLip else palette.highLip
+                                                )
+                                            )
+                                        )
+                                    }
+                                )
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) palette.accent else Color(0x33000000),
+                                    shape = CircleShape
+                                )
+                                .clickable {
+                                    selectedGlobalIdx = if (selectedGlobalIdx == globalIdx) null else globalIdx
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = token.name,
+                                color = if (isLow) palette.lowText else palette.highText,
+                                fontSize = if (compact) 11.sp else 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = palette.fontFamily
+                            )
+                            if (showIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .clip(CircleShape)
+                                        .background(palette.surface)
+                                        .padding(horizontal = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "${globalIdx + 1}",
+                                        color = palette.text,
+                                        fontSize = 6.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -2618,20 +2388,7 @@ private fun BigRoadBoard(
     val density = LocalDensity.current
     val shape = RoundedCornerShape(palette.cardRadius)
     val latest = data.cells.lastOrNull()
-    var selectedSession by remember { mutableStateOf<Int?>(null) }
-    val inspected = selectedSession?.let { s -> data.cells.firstOrNull { it.sessionIndex == s } } ?: latest
     val lineColor = boardGridColor(palette, boardStyle)
-
-    val latestPulseAlpha = if (animate && !palette.forceNoMotion && latest != null) {
-        val inf = rememberInfiniteTransition(label = "roadPulse")
-        val a by inf.animateFloat(
-            initialValue = 0.25f,
-            targetValue = 0.85f,
-            animationSpec = infiniteRepeatable(tween(950, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "roadPulseA"
-        )
-        a
-    } else 0f
 
     Column(
         modifier = modifier
@@ -2648,38 +2405,20 @@ private fun BigRoadBoard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Bảng Đường Rồng · Big Road",
-                    color = palette.text,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = palette.fontFamily,
-                    maxLines = 1
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).border(1.8.dp, palette.low, CircleShape))
-                        Text("L", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).border(1.8.dp, palette.high, CircleShape))
-                        Text("H", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    }
-                }
-            }
             Text(
-                text = if (inspected != null)
-                    "#${inspected.sessionIndex} ${inspected.token.name} · ×${inspected.streakLength}${if (inspected.isTurn) " ↳" else ""}"
+                text = "Bảng Đường Rồng · Big Road",
+                color = palette.text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = palette.fontFamily,
+                maxLines = 1
+            )
+            Text(
+                text = if (latest != null)
+                    "#${latest.sessionIndex} ${latest.token.name} · ×${latest.streakLength}${if (latest.isTurn) " ↳" else ""}"
                 else "Chờ phiên",
-                color = if (inspected == null) palette.textSubtle
-                else if (inspected.token == Token.L) palette.lowTop else palette.highTop,
+                color = if (latest == null) palette.textSubtle
+                else if (latest.token == Token.L) palette.lowTop else palette.highTop,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
@@ -2749,65 +2488,41 @@ private fun BigRoadBoard(
                             val color = if (curr.token == Token.L) palette.low else palette.high
                             val isDragon = curr.streakLength >= 4
                             drawLine(
-                                color = color.copy(alpha = if (isDragon) 0.78f else 0.36f),
+                                color = color.copy(alpha = if (isDragon) 0.72f else 0.34f),
                                 start = Offset(prev.col * cellPx + cellPx / 2f, prev.row * cellPx + cellPx / 2f),
                                 end = Offset(curr.col * cellPx + cellPx / 2f, curr.row * cellPx + cellPx / 2f),
-                                strokeWidth = if (isDragon) max(4f, cellPx * 0.11f) else 2.5f,
+                                strokeWidth = if (isDragon) max(4f, cellPx * 0.1f) else 2.5f,
                                 cap = StrokeCap.Round
                             )
                         }
                     }
                 }
 
-                val ringDp = cellDp * 0.74f
-                val isFilled = boardStyle == BoardStyle.FILLED
-                val nodeShape = if (isFilled) RoundedCornerShape(6.dp) else CircleShape
+                val ringDp = cellDp * 0.72f
                 data.cells.forEach { cell ->
                     val isLow = cell.token == Token.L
-                    val isLatest = latest != null && cell.sessionIndex == latest.sessionIndex
-                    val isSelected = selectedSession == cell.sessionIndex
-                    val nodeColor = if (isLow) palette.low else palette.high
+                    val isFilled = boardStyle == BoardStyle.FILLED
                     Box(
                         modifier = Modifier
                             .offset(x = cellDp * cell.col, y = cellDp * cell.row)
-                            .size(cellDp)
-                            .clickable {
-                                selectedSession = if (selectedSession == cell.sessionIndex) null else cell.sessionIndex
-                            },
+                            .size(cellDp),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (isLatest && latestPulseAlpha > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .size(ringDp)
-                                    .graphicsLayer {
-                                        scaleX = 1.24f
-                                        scaleY = 1.24f
-                                    }
-                                    .clip(nodeShape)
-                                    .border(1.8.dp, nodeColor.copy(alpha = latestPulseAlpha * 0.7f), nodeShape)
-                            )
-                        }
                         Box(
                             modifier = Modifier
                                 .size(ringDp)
-                                .clip(nodeShape)
+                                .clip(CircleShape)
                                 .background(
                                     when {
-                                        isFilled -> nodeColor
+                                        isFilled -> if (isLow) palette.low else palette.high
                                         isLow -> palette.lowSoft
                                         else -> palette.highSoft
                                     }
                                 )
                                 .border(
-                                    width = when {
-                                        isSelected -> 2.4.dp
-                                        boardStyle == BoardStyle.BORDERED -> 2.6.dp
-                                        cellDp < 24.dp -> 1.8.dp
-                                        else -> 2.2.dp
-                                    },
-                                    color = if (isSelected) palette.accent else nodeColor,
-                                    shape = nodeShape
+                                    width = if (boardStyle == BoardStyle.BORDERED) 2.6.dp else if (cellDp < 24.dp) 1.8.dp else 2.2.dp,
+                                    color = if (isLow) palette.low else palette.high,
+                                    shape = CircleShape
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -2845,8 +2560,6 @@ private fun BeadPlateBoard(
     val density = LocalDensity.current
     val shape = RoundedCornerShape(palette.cardRadius)
     val latest = data.cells.lastOrNull()
-    var selectedSession by remember { mutableStateOf<Int?>(null) }
-    val inspected = selectedSession?.let { s -> data.cells.firstOrNull { it.sessionIndex == s } } ?: latest
     val lineColor = boardGridColor(palette, boardStyle)
 
     Column(
@@ -2864,36 +2577,18 @@ private fun BeadPlateBoard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Bảng Hạt · Bead Plate",
-                    color = palette.text,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = palette.fontFamily,
-                    maxLines = 1
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(palette.low))
-                        Text("L", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(palette.high))
-                        Text("H", color = palette.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    }
-                }
-            }
             Text(
-                text = if (inspected != null) "#${inspected.sessionIndex} ${inspected.token.name}" else "0 phiên",
-                color = if (inspected == null) palette.textSubtle
-                else if (inspected.token == Token.L) palette.lowTop else palette.highTop,
+                text = "Bảng Hạt · Bead Plate",
+                color = palette.text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = palette.fontFamily,
+                maxLines = 1
+            )
+            Text(
+                text = if (latest != null) "#${latest.sessionIndex} ${latest.token.name}" else "0 phiên",
+                color = if (latest == null) palette.textSubtle
+                else if (latest.token == Token.L) palette.lowTop else palette.highTop,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
@@ -2960,32 +2655,68 @@ private fun BeadPlateBoard(
 
                 val beadDp = cellDp * 0.78f
                 val showBadge = showIndex && cellDp >= 26.dp
-                val isOutline = boardStyle == BoardStyle.MINIMAL || boardStyle == BoardStyle.BORDERED
-                val isSquare = boardStyle == BoardStyle.FILLED
                 data.cells.forEach { cell ->
-                    val isLatest = latest != null && cell.sessionIndex == latest.sessionIndex
+                    val isLow = cell.token == Token.L
+                    val isOutline = boardStyle == BoardStyle.MINIMAL || boardStyle == BoardStyle.BORDERED
                     Box(
                         modifier = Modifier
                             .offset(x = cellDp * cell.col, y = cellDp * cell.row)
                             .size(cellDp),
                         contentAlignment = Alignment.Center
                     ) {
-                        BeadSphere(
-                            palette = palette,
-                            token = cell.token,
-                            size = beadDp,
-                            roundedSquare = isSquare,
-                            isSelected = selectedSession == cell.sessionIndex,
-                            isLatest = isLatest,
-                            showOutline = isOutline,
-                            showIndex = showBadge,
-                            indexNumber = cell.sessionIndex,
-                            animate = animate,
-                            fontSizeSp = max(9f, cellDp.value * 0.36f),
-                            onClick = {
-                                selectedSession = if (selectedSession == cell.sessionIndex) null else cell.sessionIndex
+                        Box(
+                            modifier = Modifier
+                                .size(beadDp)
+                                .clip(CircleShape)
+                                .then(
+                                    if (boardStyle == BoardStyle.FILLED || palette.forceNoMotion) {
+                                        Modifier.background(if (isLow) palette.low else palette.high)
+                                    } else {
+                                        Modifier.background(
+                                            Brush.radialGradient(
+                                                listOf(
+                                                    if (isLow) palette.lowTop else palette.highTop,
+                                                    if (isLow) palette.low else palette.high,
+                                                    if (isLow) palette.lowLip else palette.highLip
+                                                )
+                                            )
+                                        )
+                                    }
+                                )
+                                .then(
+                                    if (isOutline) {
+                                        Modifier.border(1.8.dp, Color(0x66FFFFFF), CircleShape)
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = cell.token.name,
+                                color = if (isLow) palette.lowText else palette.highText,
+                                fontSize = max(9f, cellDp.value * 0.36f).sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = palette.fontFamily
+                            )
+                            if (showBadge) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .clip(CircleShape)
+                                        .background(palette.surface)
+                                        .padding(horizontal = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "${cell.sessionIndex}",
+                                        color = palette.text,
+                                        fontSize = 6.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -3032,27 +2763,27 @@ private fun ControlDock(
             ) {
                 StyledButton(
                     label = "Thêm L", subLabel = "Thấp",
-                    bg = palette.low, topColor = palette.lowTop, lip = palette.lowLip, textColor = palette.lowText,
+                    bg = palette.low, lip = palette.lowLip, textColor = palette.lowText,
                     height = settings.buttonHeight.tabletDp, buttonStyle = settings.buttonStyle,
                     enabled = !isThinking, animate = animate, fontFamily = palette.fontFamily,
                     onClick = onAddLow, modifier = Modifier.weight(2.8f)
                 )
                 StyledButton(
-                    label = "Hoàn tác", subLabel = null, iconKind = "undo",
+                    label = "Hoàn tác", subLabel = null,
                     bg = palette.neutralBtn, lip = palette.neutralLip, textColor = palette.neutralText,
                     height = settings.buttonHeight.tabletDp, buttonStyle = settings.buttonStyle,
                     enabled = hasTokens && !isThinking, animate = animate, fontFamily = palette.fontFamily,
                     onClick = onUndo, modifier = Modifier.weight(1.8f)
                 )
                 StyledButton(
-                    label = if (isThinking) "Đang nghĩ" else "Dự đoán", subLabel = null, iconKind = "dice",
+                    label = if (isThinking) "Đang nghĩ" else "Dự đoán", subLabel = null,
                     bg = palette.accent, lip = palette.accentLip, textColor = palette.accentText,
                     height = settings.buttonHeight.tabletDp, buttonStyle = settings.buttonStyle,
                     enabled = !isThinking, animate = animate, fontFamily = palette.fontFamily,
                     onClick = onPredict, modifier = Modifier.weight(2.3f)
                 )
                 StyledButton(
-                    label = "Xóa", subLabel = null, iconKind = "trash",
+                    label = "Xóa", subLabel = null,
                     bg = palette.neutralBtn, lip = palette.neutralLip, textColor = palette.neutralText,
                     height = settings.buttonHeight.tabletDp, buttonStyle = settings.buttonStyle,
                     enabled = hasClearable, animate = animate, fontFamily = palette.fontFamily,
@@ -3060,7 +2791,7 @@ private fun ControlDock(
                 )
                 StyledButton(
                     label = "Thêm H", subLabel = "Cao",
-                    bg = palette.high, topColor = palette.highTop, lip = palette.highLip, textColor = palette.highText,
+                    bg = palette.high, lip = palette.highLip, textColor = palette.highText,
                     height = settings.buttonHeight.tabletDp, buttonStyle = settings.buttonStyle,
                     enabled = !isThinking, animate = animate, fontFamily = palette.fontFamily,
                     onClick = onAddHigh, modifier = Modifier.weight(2.8f)
@@ -3074,7 +2805,7 @@ private fun ControlDock(
                 val lowBtn: @Composable (Modifier) -> Unit = { m ->
                     StyledButton(
                         label = "Thêm L", subLabel = "Thấp",
-                        bg = palette.low, topColor = palette.lowTop, lip = palette.lowLip, textColor = palette.lowText,
+                        bg = palette.low, lip = palette.lowLip, textColor = palette.lowText,
                         height = settings.buttonHeight.primaryDp, buttonStyle = settings.buttonStyle,
                         enabled = !isThinking, animate = animate, fontFamily = palette.fontFamily,
                         onClick = onAddLow, modifier = m
@@ -3083,7 +2814,7 @@ private fun ControlDock(
                 val highBtn: @Composable (Modifier) -> Unit = { m ->
                     StyledButton(
                         label = "Thêm H", subLabel = "Cao",
-                        bg = palette.high, topColor = palette.highTop, lip = palette.highLip, textColor = palette.highText,
+                        bg = palette.high, lip = palette.highLip, textColor = palette.highText,
                         height = settings.buttonHeight.primaryDp, buttonStyle = settings.buttonStyle,
                         enabled = !isThinking, animate = animate, fontFamily = palette.fontFamily,
                         onClick = onAddHigh, modifier = m
@@ -3103,86 +2834,26 @@ private fun ControlDock(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 StyledButton(
-                    label = "Hoàn tác", subLabel = null, iconKind = "undo",
+                    label = "Hoàn tác", subLabel = null,
                     bg = palette.neutralBtn, lip = palette.neutralLip, textColor = palette.neutralText,
                     height = settings.buttonHeight.secondaryDp, buttonStyle = settings.buttonStyle,
                     enabled = hasTokens && !isThinking, animate = animate, fontFamily = palette.fontFamily,
                     onClick = onUndo, modifier = Modifier.weight(1.2f)
                 )
                 StyledButton(
-                    label = "Xóa", subLabel = null, iconKind = "trash",
+                    label = "Xóa", subLabel = null,
                     bg = palette.neutralBtn, lip = palette.neutralLip, textColor = palette.neutralText,
                     height = settings.buttonHeight.secondaryDp, buttonStyle = settings.buttonStyle,
                     enabled = hasClearable, animate = animate, fontFamily = palette.fontFamily,
                     onClick = onClear, modifier = Modifier.weight(0.9f)
                 )
                 StyledButton(
-                    label = if (isThinking) "Đang nghĩ..." else "Dự đoán", subLabel = null, iconKind = "dice",
+                    label = if (isThinking) "Đang nghĩ..." else "Dự đoán", subLabel = null,
                     bg = palette.accent, lip = palette.accentLip, textColor = palette.accentText,
                     height = settings.buttonHeight.secondaryDp, buttonStyle = settings.buttonStyle,
                     enabled = !isThinking, animate = animate, fontFamily = palette.fontFamily,
                     onClick = onPredict, modifier = Modifier.weight(1.5f)
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StyledButtonIcon(kind: String, tint: Color, size: Dp = 13.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val stroke = Stroke(width = max(1.6f, w * 0.13f), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        when (kind) {
-            "undo" -> {
-                val p = Path().apply {
-                    moveTo(w * 0.34f, h * 0.22f)
-                    lineTo(w * 0.14f, h * 0.42f)
-                    lineTo(w * 0.34f, h * 0.62f)
-                }
-                drawPath(p, color = tint, style = stroke)
-                val arcPath = Path().apply {
-                    moveTo(w * 0.16f, h * 0.42f)
-                    lineTo(w * 0.66f, h * 0.42f)
-                    cubicTo(w * 0.88f, h * 0.42f, w * 0.88f, h * 0.78f, w * 0.62f, h * 0.78f)
-                    lineTo(w * 0.40f, h * 0.78f)
-                }
-                drawPath(arcPath, color = tint, style = stroke)
-            }
-            "trash" -> {
-                drawLine(tint, Offset(w * 0.16f, h * 0.26f), Offset(w * 0.84f, h * 0.26f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-                drawRoundRect(
-                    color = tint,
-                    topLeft = Offset(w * 0.36f, h * 0.12f),
-                    size = Size(w * 0.28f, h * 0.14f),
-                    cornerRadius = CornerRadius(2f, 2f),
-                    style = stroke
-                )
-                drawRoundRect(
-                    color = tint,
-                    topLeft = Offset(w * 0.24f, h * 0.26f),
-                    size = Size(w * 0.52f, h * 0.62f),
-                    cornerRadius = CornerRadius(2f, 2f),
-                    style = stroke
-                )
-                drawLine(tint, Offset(w * 0.42f, h * 0.44f), Offset(w * 0.42f, h * 0.70f), strokeWidth = stroke.width * 0.85f, cap = StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.58f, h * 0.44f), Offset(w * 0.58f, h * 0.70f), strokeWidth = stroke.width * 0.85f, cap = StrokeCap.Round)
-            }
-            "dice" -> {
-                drawRoundRect(
-                    color = tint,
-                    topLeft = Offset(w * 0.12f, h * 0.12f),
-                    size = Size(w * 0.76f, h * 0.76f),
-                    cornerRadius = CornerRadius(w * 0.16f, w * 0.16f),
-                    style = stroke
-                )
-                val dotR = w * 0.075f
-                drawCircle(tint, radius = dotR, center = Offset(w * 0.34f, h * 0.34f))
-                drawCircle(tint, radius = dotR, center = Offset(w * 0.66f, h * 0.34f))
-                drawCircle(tint, radius = dotR, center = Offset(w * 0.50f, h * 0.50f))
-                drawCircle(tint, radius = dotR, center = Offset(w * 0.34f, h * 0.66f))
-                drawCircle(tint, radius = dotR, center = Offset(w * 0.66f, h * 0.66f))
             }
         }
     }
@@ -3200,8 +2871,6 @@ private fun StyledButton(
     enabled: Boolean = true,
     animate: Boolean = true,
     fontFamily: FontFamily = FontFamily.SansSerif,
-    topColor: Color? = null,
-    iconKind: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -3219,11 +2888,9 @@ private fun StyledButton(
     }
     val alpha = if (enabled) 1f else 0.48f
     val isOutline = buttonStyle == ButtonStyle.OUTLINE
-    val glossyTop = topColor ?: lerp(bg, Color.White, 0.22f)
-    val useGloss = hasLip && !isOutline && animate
     val faceBg = if (isOutline) bg.copy(alpha = 0.14f) else bg.copy(alpha = alpha)
     val faceText = if (isOutline) bg.copy(alpha = alpha) else textColor.copy(alpha = alpha)
-    val faceBorder = if (isOutline) bg.copy(alpha = alpha) else Color(0x36FFFFFF)
+    val faceBorder = if (isOutline) bg.copy(alpha = alpha) else Color(0x28FFFFFF)
 
     Box(
         modifier = modifier
@@ -3251,62 +2918,25 @@ private fun StyledButton(
                 .height(height)
                 .offset(y = pressOffset)
                 .clip(shape)
-                .then(
-                    if (useGloss) {
-                        Modifier.background(
-                            Brush.verticalGradient(
-                                listOf(glossyTop.copy(alpha = alpha), bg.copy(alpha = alpha))
-                            )
-                        )
-                    } else {
-                        Modifier.background(faceBg)
-                    }
-                )
+                .background(faceBg)
                 .border(if (isOutline) 2.dp else 1.dp, faceBorder, shape),
             contentAlignment = Alignment.Center
         ) {
-            if (useGloss) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.92f)
-                        .height(1.dp)
-                        .align(Alignment.TopCenter)
-                        .offset(y = 1.dp)
-                        .background(Color.White.copy(alpha = 0.35f * alpha))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = label,
+                    color = faceText,
+                    fontSize = if (subLabel != null) 16.sp else 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = fontFamily,
+                    maxLines = 1
                 )
-            }
-            if (subLabel != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = label,
-                        color = faceText,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = fontFamily,
-                        maxLines = 1
-                    )
+                if (subLabel != null) {
                     Text(
                         text = subLabel,
-                        color = faceText.copy(alpha = 0.80f),
+                        color = faceText.copy(alpha = 0.78f),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = fontFamily,
-                        maxLines = 1
-                    )
-                }
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    if (iconKind != null) {
-                        StyledButtonIcon(kind = iconKind, tint = faceText, size = 13.dp)
-                    }
-                    Text(
-                        text = label,
-                        color = faceText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
                         fontFamily = fontFamily,
                         maxLines = 1
                     )
@@ -3397,37 +3027,39 @@ private fun SettingsScreen(
 
             when (subTab) {
                 0 -> {
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val useTwoCols = maxWidth >= 560.dp
-                        if (useTwoCols) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ALL_PALETTES.chunked(2).forEach { pair ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        pair.forEach { p ->
-                                            ThemePreviewCard(
-                                                p = p,
-                                                active = settings.themeId == p.id,
-                                                onClick = { onChange(settings.copy(themeId = p.id)) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                    }
-                                }
+                    ALL_PALETTES.forEach { p ->
+                        val active = settings.themeId == p.id
+                        val shape = RoundedCornerShape(12.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(shape)
+                                .background(p.surface)
+                                .border(if (active) 2.dp else 1.dp, if (active) p.accent else p.border, shape)
+                                .clickable { onChange(settings.copy(themeId = p.id)) }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.size(16.dp).clip(CircleShape).background(p.low))
+                                Box(Modifier.size(16.dp).clip(CircleShape).background(p.high))
+                                Box(Modifier.size(16.dp).clip(CircleShape).background(p.accent))
                             }
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ALL_PALETTES.forEach { p ->
-                                    ThemePreviewCard(
-                                        p = p,
-                                        active = settings.themeId == p.id,
-                                        onClick = { onChange(settings.copy(themeId = p.id)) },
-                                        modifier = Modifier.fillMaxWidth()
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(p.name, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = p.fontFamily)
+                                    Text(
+                                        text = if (active) "· Đang dùng" else "· ${p.subtitle}",
+                                        color = if (active) p.accent else p.textMuted,
+                                        fontSize = 11.sp,
+                                        fontFamily = p.fontFamily
                                     )
                                 }
+                                Text(p.description, color = p.textMuted, fontSize = 11.sp, fontFamily = p.fontFamily)
                             }
                         }
                     }
@@ -3822,197 +3454,3 @@ private fun ToggleItem(
         )
     }
 }
-
-@Composable
-private fun ThemePreviewCard(
-    p: AppPalette,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(12.dp)
-    val previewShape = RoundedCornerShape(8.dp)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(p.surface)
-            .border(if (active) 2.dp else 1.dp, if (active) p.accent else p.border, shape)
-            .clickable { onClick() }
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // Mini mock app preview matching React theme card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(previewShape)
-                .background(p.bg)
-                .border(1.dp, p.border, previewShape)
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            // Mock top bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (p.promptLabel != null) {
-                        Text(
-                            text = p.promptLabel,
-                            color = p.accent,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                    Text(
-                        text = "testlogic",
-                        color = p.text,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontFamily = p.fontFamily
-                    )
-                }
-                if (active) {
-                    Box(
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .background(p.accent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.size(9.dp)) {
-                            val check = Path().apply {
-                                moveTo(size.width * 0.16f, size.height * 0.54f)
-                                lineTo(size.width * 0.40f, size.height * 0.78f)
-                                lineTo(size.width * 0.84f, size.height * 0.24f)
-                            }
-                            drawPath(
-                                check,
-                                color = p.accentText,
-                                style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                            )
-                        }
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(p.low))
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(p.high))
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(p.accent))
-                    }
-                }
-            }
-
-            // Mock BigRoad rings + Bead spheres row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(p.gridBg)
-                    .border(0.8.dp, p.border, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 6.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(Token.L, Token.L, Token.L, Token.H, Token.H, Token.L).forEach { tk ->
-                        val isLow = tk == Token.L
-                        Box(
-                            modifier = Modifier
-                                .size(13.dp)
-                                .clip(CircleShape)
-                                .background(if (isLow) p.lowSoft else p.highSoft)
-                                .border(1.6.dp, if (isLow) p.low else p.high, CircleShape)
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BeadSphere(palette = p, token = Token.L, size = 15.dp, animate = false, fontSizeSp = 7f)
-                    BeadSphere(palette = p, token = Token.H, size = 15.dp, animate = false, fontSizeSp = 7f)
-                }
-            }
-
-            // Mock 3 mini 3D buttons (L / H / Dự đoán)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                listOf(
-                    Triple("L", p.low, p.lowLip to p.lowText),
-                    Triple("H", p.high, p.highLip to p.highText),
-                    Triple("Dự đoán", p.accent, p.accentLip to p.accentText)
-                ).forEach { (label, face, lipAndText) ->
-                    val (lip, fg) = lipAndText
-                    val btnWeight = if (label == "Dự đoán") 1.3f else 1f
-                    Box(
-                        modifier = Modifier
-                            .weight(btnWeight)
-                            .height(21.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(18.dp)
-                                .align(Alignment.BottomCenter)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(lip)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(18.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(face),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                color = fg,
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = p.fontFamily,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = p.name,
-                    color = p.text,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = p.fontFamily
-                )
-                Text(
-                    text = if (active) "· Đang dùng" else "· ${p.subtitle}",
-                    color = if (active) p.accent else p.textMuted,
-                    fontSize = 10.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                    fontFamily = p.fontFamily
-                )
-            }
-            Text(
-                text = p.description,
-                color = p.textMuted,
-                fontSize = 10.sp,
-                fontFamily = p.fontFamily,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
