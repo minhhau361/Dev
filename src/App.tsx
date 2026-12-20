@@ -14,12 +14,20 @@ import { HistoryBeadStrip } from './components/HistoryBeadStrip';
 import { LaunchSplash } from './components/LaunchSplash';
 import { ResultStage } from './components/ResultStage';
 import { SettingsView } from './components/SettingsView';
-import { MIN_SESSIONS, predict, Prediction } from './predictionEngine';
+import {
+  getEffectiveMinSessions,
+  LogicConfig,
+  Prediction,
+  predictWithConfig,
+} from './predictionEngine';
 import { computeStats, extractValidTokens, splitRawHistory } from './roadLogic';
 import { DEFAULT_SETTINGS, THEMES } from './themes';
 import {
   AppSettings,
   ButtonHeight,
+  LogicMinSessions,
+  LogicMode,
+  LogicWindow,
   SpacingDensity,
   TabId,
   Token,
@@ -28,10 +36,16 @@ import {
 const SETTINGS_KEY = 'testlogic_settings_v2';
 const HISTORY_KEY = 'testlogic_history_v1';
 
-const THINKING_STEPS = [
+const THINKING_STEPS_LEGACY = [
   'Đang quét chuỗi phiên L/H...',
   'Đang đối chiếu bệt & đuôi rồng...',
   'Đang tính toán tỷ lệ chia nguyên...',
+];
+
+const THINKING_STEPS_FIXED = [
+  'Đang quét cửa sổ dữ liệu L/H...',
+  'Đang so sánh nguyên l×2 − n (xóa lỗi //)...',
+  'Đang làm tròn Banker & phá hòa...',
 ];
 
 const GAP_BY_DENSITY: Record<SpacingDensity, string> = {
@@ -57,6 +71,23 @@ function loadSettings(): AppSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    const logicMode: LogicMode =
+      parsed.logicMode === 'fixed' || parsed.logicMode === 'legacy'
+        ? parsed.logicMode
+        : DEFAULT_SETTINGS.logicMode;
+    const logicWindow: LogicWindow =
+      parsed.logicWindow === 'expanding' || parsed.logicWindow === 'sliding'
+        ? parsed.logicWindow
+        : DEFAULT_SETTINGS.logicWindow;
+    const logicMinSessions: LogicMinSessions =
+      parsed.logicMinSessions === 10 || parsed.logicMinSessions === 15
+        ? parsed.logicMinSessions
+        : DEFAULT_SETTINGS.logicMinSessions;
+    const logicDeterministicTie =
+      typeof parsed.logicDeterministicTie === 'boolean'
+        ? parsed.logicDeterministicTie
+        : DEFAULT_SETTINGS.logicDeterministicTie;
+
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
@@ -69,6 +100,10 @@ function loadSettings(): AppSettings {
         parsed.uiScale <= 1.15
           ? parsed.uiScale
           : DEFAULT_SETTINGS.uiScale,
+      logicMode,
+      logicWindow,
+      logicMinSessions,
+      logicDeterministicTie,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -121,10 +156,54 @@ export default function App() {
     [settings.theme]
   );
 
+  const logicConfig = useMemo<LogicConfig>(
+    () => ({
+      mode: settings.logicMode,
+      window: settings.logicWindow,
+      minSessions: settings.logicMinSessions,
+      deterministicTie: settings.logicDeterministicTie,
+    }),
+    [
+      settings.logicMode,
+      settings.logicWindow,
+      settings.logicMinSessions,
+      settings.logicDeterministicTie,
+    ]
+  );
+
+  const effectiveMinSessions = getEffectiveMinSessions(logicConfig);
+  const thinkingSteps =
+    logicConfig.mode === 'fixed' ? THINKING_STEPS_FIXED : THINKING_STEPS_LEGACY;
+
   const effectiveAnimations =
     settings.animations &&
     !currentTheme.forceNoMotion &&
     settings.animationStyle !== 'instant';
+
+  const handleSettingsChange = useCallback(
+    (next: AppSettings) => {
+      const logicChanged =
+        next.logicMode !== settings.logicMode ||
+        next.logicWindow !== settings.logicWindow ||
+        next.logicMinSessions !== settings.logicMinSessions ||
+        next.logicDeterministicTie !== settings.logicDeterministicTie;
+      setSettings(next);
+      if (logicChanged) {
+        clearThinkingTimers();
+        setIsThinking(false);
+        setPrediction(null);
+        setErrorText(null);
+        setResultKey((k) => k + 1);
+      }
+    },
+    [
+      settings.logicMode,
+      settings.logicWindow,
+      settings.logicMinSessions,
+      settings.logicDeterministicTie,
+      clearThinkingTimers,
+    ]
+  );
 
   // Apply root theme, button style, animation style, UI scale, and Android theme-color
   useEffect(() => {
@@ -183,16 +262,16 @@ export default function App() {
     if (isThinking) return;
     clearThinkingTimers();
 
-    if (tokens.length < MIN_SESSIONS) {
+    if (tokens.length < effectiveMinSessions) {
       setPrediction(null);
-      setErrorText(`Cần ít nhất ${MIN_SESSIONS} phiên.`);
+      setErrorText(`Cần ít nhất ${effectiveMinSessions} phiên.`);
       setResultKey((k) => k + 1);
       return;
     }
 
     const executePrediction = () => {
       setErrorText(null);
-      setPrediction(predict(tokens));
+      setPrediction(predictWithConfig(tokens, logicConfig));
       setIsThinking(false);
       setResultKey((k) => k + 1);
     };
@@ -202,7 +281,7 @@ export default function App() {
       setErrorText(null);
       setThinkingStep(0);
       stepIntervalRef.current = window.setInterval(() => {
-        setThinkingStep((s) => (s + 1) % THINKING_STEPS.length);
+        setThinkingStep((s) => (s + 1) % thinkingSteps.length);
       }, 500);
       thinkingTimerRef.current = window.setTimeout(() => {
         clearThinkingTimers();
@@ -211,7 +290,15 @@ export default function App() {
     } else {
       executePrediction();
     }
-  }, [isThinking, clearThinkingTimers, tokens, settings.simulateThinking]);
+  }, [
+    isThinking,
+    clearThinkingTimers,
+    tokens,
+    effectiveMinSessions,
+    logicConfig,
+    settings.simulateThinking,
+    thinkingSteps.length,
+  ]);
 
   const triggerPreviewLaunch = useCallback(() => {
     setSplashKey((k) => k + 1);
@@ -476,7 +563,7 @@ export default function App() {
           <div className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-5 sm:py-5">
             <SettingsView
               settings={settings}
-              onChange={setSettings}
+              onChange={handleSettingsChange}
               onPreviewLaunch={triggerPreviewLaunch}
             />
           </div>
@@ -491,13 +578,14 @@ export default function App() {
             errorText={errorText}
             isThinking={isThinking}
             thinkingStep={thinkingStep}
-            thinkingStepText={THINKING_STEPS[thinkingStep]}
+            thinkingStepText={thinkingSteps[thinkingStep] ?? thinkingSteps[0]}
             thinkingAnimStyle={settings.thinkingAnimStyle}
             stats={stats}
             resultStyle={settings.resultStyle}
             resultHeight={settings.resultHeight}
             resultKey={resultKey}
             disableGlow={settings.theme === 'lite'}
+            logicConfig={logicConfig}
           />
 
           {settings.buttonPosition === 'top' && controlDock}

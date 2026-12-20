@@ -1,4 +1,10 @@
-import { Prediction, MIN_SESSIONS } from '../predictionEngine';
+import {
+  DEFAULT_LOGIC_CONFIG,
+  getActiveConfigKey,
+  getEffectiveMinSessions,
+  LogicConfig,
+  Prediction,
+} from '../predictionEngine';
 import {
   HistoryStats,
   ResultHeight,
@@ -19,6 +25,7 @@ interface ResultStageProps {
   resultHeight: ResultHeight;
   resultKey: number;
   disableGlow: boolean;
+  logicConfig?: LogicConfig;
 }
 
 const HEIGHT_CLASS: Record<ResultHeight, Record<ResultStyle, string>> = {
@@ -66,9 +73,13 @@ export function ResultStage({
   resultHeight,
   resultKey,
   disableGlow,
+  logicConfig = DEFAULT_LOGIC_CONFIG,
 }: ResultStageProps) {
-  const isReady = stats.total >= MIN_SESSIONS;
-  const progressRatio = Math.min(100, Math.round((stats.total / MIN_SESSIONS) * 100));
+  const minSessions = getEffectiveMinSessions(logicConfig);
+  const isFixedMode = logicConfig.mode === 'fixed';
+  const activeConfigKey = getActiveConfigKey(logicConfig);
+  const isReady = stats.total >= minSessions;
+  const progressRatio = Math.min(100, Math.round((stats.total / minSessions) * 100));
   const boxHeight = HEIGHT_CLASS[resultHeight][resultStyle];
 
   const lLeads = !!prediction && !isThinking && prediction.firstPercent > prediction.secondPercent;
@@ -86,8 +97,8 @@ export function ResultStage({
             ? `Ưu tiên H · chênh +${delta}%`
             : 'Cân bằng 50 / 50'
         : isReady
-          ? 'Đã đủ 10 phiên · Nhấn Dự đoán'
-          : `Cần thêm ${MIN_SESSIONS - stats.total} phiên để dự đoán`;
+          ? `Đã đủ ${minSessions} phiên · Nhấn Dự đoán`
+          : `Cần thêm ${minSessions - stats.total} phiên để dự đoán`;
 
   const statusText = isThinking
     ? thinkingStepText
@@ -96,8 +107,8 @@ export function ResultStage({
       : prediction
         ? 'Tỷ lệ dự đoán tiếp theo'
         : isReady
-          ? 'Đủ 10 phiên · Nhấn Dự đoán'
-          : `Cần thêm ${MIN_SESSIONS - stats.total} phiên nữa`;
+          ? `Đủ ${minSessions} phiên · Nhấn Dự đoán`
+          : `Cần thêm ${minSessions - stats.total} phiên nữa`;
 
   const streakText =
     stats.currentStreakToken && stats.currentStreakLength >= 2
@@ -137,7 +148,20 @@ export function ResultStage({
           </>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap sm:gap-4">
+      <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap sm:gap-3.5">
+        {isFixedMode && (
+          <span
+            className="rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+            style={{
+              borderColor: 'var(--accent)',
+              color: 'var(--accent)',
+              backgroundColor: 'var(--surface-2)',
+            }}
+            title={`Chế độ thử nghiệm: ${activeConfigKey}`}
+          >
+            EXP · {activeConfigKey}
+          </span>
+        )}
         <span className="hidden sm:inline">
           Rồng <strong className="text-[var(--text)]">{stats.dragonRuns}</strong>
         </span>
@@ -233,9 +257,23 @@ export function ResultStage({
               </span>
             </div>
 
-            <span className="font-mono-num hidden shrink-0 whitespace-nowrap text-xs text-[var(--text-muted)] md:inline">
-              {stats.total} phiên · {stats.lowCount}L/{stats.highCount}H
-            </span>
+            <div className="hidden shrink-0 items-center gap-2 md:flex">
+              {isFixedMode && (
+                <span
+                  className="rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                  style={{
+                    borderColor: 'var(--accent)',
+                    color: 'var(--accent)',
+                    backgroundColor: 'var(--surface-2)',
+                  }}
+                >
+                  EXP
+                </span>
+              )}
+              <span className="font-mono-num whitespace-nowrap text-xs text-[var(--text-muted)]">
+                {stats.total} phiên · {stats.lowCount}L/{stats.highCount}H
+              </span>
+            </div>
           </>
         )}
       </section>
@@ -622,7 +660,7 @@ export function ResultStage({
                           : 'var(--text)',
                     }}
                   >
-                    {errorText ? '!' : prediction ? (delta === 0 ? '50/50' : `+${delta}%`) : `${stats.total}/10`}
+                    {errorText ? '!' : prediction ? (delta === 0 ? '50/50' : `+${delta}%`) : `${stats.total}/${minSessions}`}
                   </span>
                   <span className="mt-0.5 text-[9px] font-semibold uppercase text-[var(--text-subtle)]">
                     {prediction ? (lLeads ? 'Nghiêng L' : hLeads ? 'Nghiêng H' : 'Cân bằng') : 'Tiến độ'}

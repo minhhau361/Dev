@@ -22,6 +22,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   spacingDensity: 'normal',
   launchAnimStyle: 'ring',
   appIconStyle: 'obsidian',
+  logicMode: 'legacy',
+  logicWindow: 'sliding',
+  logicMinSessions: 10,
+  logicDeterministicTie: true,
 };
 
 export const THEMES: ThemeDefinition[] = [
