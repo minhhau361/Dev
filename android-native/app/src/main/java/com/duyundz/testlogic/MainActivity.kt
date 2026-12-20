@@ -125,22 +125,12 @@ private const val KEY_UI_SCALE = "ui_scale"
 private const val KEY_SPACING = "spacing_density"
 private const val KEY_LAUNCH_ANIM = "launch_anim_style"
 private const val KEY_ICON_STYLE = "app_icon_style"
-private const val KEY_LOGIC_MODE = "logic_mode"
-private const val KEY_LOGIC_WINDOW = "logic_window"
-private const val KEY_LOGIC_MIN_SESSIONS = "logic_min_sessions"
-private const val KEY_LOGIC_DET_TIE = "logic_deterministic_tie"
 private const val KEY_HISTORY = "history"
 
 private val THINKING_STEPS = listOf(
     "Đang quét chuỗi phiên L/H...",
     "Đang đối chiếu bệt & đuôi rồng...",
     "Đang tính tỷ lệ chia nguyên..."
-)
-
-private val THINKING_STEPS_FIXED = listOf(
-    "Đang quét cửa sổ dữ liệu L/H...",
-    "Đang so sánh nguyên l×2 − n...",
-    "Đang làm tròn Banker & phá hòa..."
 )
 
 class MainActivity : ComponentActivity() {
@@ -185,11 +175,7 @@ private fun loadSettings(ctx: Context): AppSettings {
         uiScale = p.getFloat(KEY_UI_SCALE, 1f).coerceIn(0.85f, 1.15f),
         spacingDensity = SpacingDensity.fromKey(p.getString(KEY_SPACING, SpacingDensity.NORMAL.key)),
         launchAnimStyle = LaunchAnimStyle.fromKey(p.getString(KEY_LAUNCH_ANIM, LaunchAnimStyle.RING.key)),
-        appIconStyle = AppIconStyle.fromKey(p.getString(KEY_ICON_STYLE, AppIconStyle.OBSIDIAN.key)),
-        logicMode = LogicMode.fromKey(p.getString(KEY_LOGIC_MODE, LogicMode.LEGACY.key)),
-        logicWindow = LogicWindow.fromKey(p.getString(KEY_LOGIC_WINDOW, LogicWindow.SLIDING.key)),
-        logicMinSessions = if (p.getInt(KEY_LOGIC_MIN_SESSIONS, 10) == 15) 15 else 10,
-        logicDeterministicTie = p.getBoolean(KEY_LOGIC_DET_TIE, true)
+        appIconStyle = AppIconStyle.fromKey(p.getString(KEY_ICON_STYLE, AppIconStyle.OBSIDIAN.key))
     )
 }
 
@@ -216,10 +202,6 @@ private fun saveSettings(ctx: Context, s: AppSettings) {
         .putString(KEY_SPACING, s.spacingDensity.key)
         .putString(KEY_LAUNCH_ANIM, s.launchAnimStyle.key)
         .putString(KEY_ICON_STYLE, s.appIconStyle.key)
-        .putString(KEY_LOGIC_MODE, s.logicMode.key)
-        .putString(KEY_LOGIC_WINDOW, s.logicWindow.key)
-        .putInt(KEY_LOGIC_MIN_SESSIONS, if (s.logicMinSessions == 15) 15 else 10)
-        .putBoolean(KEY_LOGIC_DET_TIE, s.logicDeterministicTie)
         .apply()
 }
 
@@ -298,34 +280,10 @@ private fun TestLogicRoot() {
         controller.isAppearanceLightNavigationBars = palette.isLight
     }
 
-    val logicConfig = remember(
-        settings.logicMode,
-        settings.logicWindow,
-        settings.logicMinSessions,
-        settings.logicDeterministicTie
-    ) {
-        LogicConfig(
-            mode = settings.logicMode,
-            window = settings.logicWindow,
-            minSessions = settings.logicMinSessions,
-            deterministicTie = settings.logicDeterministicTie
-        )
-    }
-
     fun updateSettings(next: AppSettings) {
         val iconChanged = next.appIconStyle != settings.appIconStyle
-        val logicChanged = next.logicMode != settings.logicMode ||
-            next.logicWindow != settings.logicWindow ||
-            next.logicMinSessions != settings.logicMinSessions ||
-            next.logicDeterministicTie != settings.logicDeterministicTie
         settings = next
         saveSettings(context, next)
-        if (logicChanged) {
-            isThinking = false
-            prediction = null
-            errorText = null
-            resultKey += 1
-        }
         if (iconChanged) {
             applyAppIconAlias(context, next.appIconStyle)
         }
@@ -365,29 +323,27 @@ private fun TestLogicRoot() {
 
     fun runPredict() {
         if (isThinking) return
-        val minRequired = PredictionEngine.effectiveMinSessions(logicConfig)
-        if (tokens.size < minRequired) {
+        if (tokens.size < PredictionEngine.MIN_SESSIONS) {
             prediction = null
-            errorText = "Cần ít nhất $minRequired phiên."
+            errorText = "Cần ít nhất ${PredictionEngine.MIN_SESSIONS} phiên."
             resultKey += 1
             return
         }
-        val activeSteps = if (logicConfig.mode == LogicMode.FIXED) THINKING_STEPS_FIXED else THINKING_STEPS
         errorText = null
         if (settings.simulateThinking) {
             isThinking = true
             thinkingStep = 0
             scope.launch {
-                repeat(activeSteps.size) { idx ->
+                repeat(THINKING_STEPS.size) { idx ->
                     thinkingStep = idx
                     delay(500L)
                 }
-                prediction = PredictionEngine.predictWithConfig(tokens.map { it.name }, logicConfig)
+                prediction = PredictionEngine.predict(tokens.map { it.name })
                 resultKey += 1
                 isThinking = false
             }
         } else {
-            prediction = PredictionEngine.predictWithConfig(tokens.map { it.name }, logicConfig)
+            prediction = PredictionEngine.predict(tokens.map { it.name })
             resultKey += 1
         }
     }
@@ -508,8 +464,7 @@ private fun TestLogicRoot() {
                                 resultKey = resultKey,
                                 animStyle = settings.animationStyle,
                                 animate = effectiveAnimations,
-                                isTablet = isTablet,
-                                logicConfig = logicConfig
+                                isTablet = isTablet
                             )
 
                             if (settings.buttonPosition == ButtonPosition.TOP) {
@@ -1382,15 +1337,11 @@ private fun ResultStageView(
     resultKey: Int,
     animStyle: AnimationStyle,
     animate: Boolean,
-    isTablet: Boolean,
-    logicConfig: LogicConfig = LogicConfig()
+    isTablet: Boolean
 ) {
     val cardShape = RoundedCornerShape(palette.cardRadius)
     val boxHeight = resultStageHeight(resultStyle, resultHeight, isTablet)
-    val minSessions = PredictionEngine.effectiveMinSessions(logicConfig)
-    val isFixedMode = logicConfig.mode == LogicMode.FIXED
-    val activeConfigKey = PredictionEngine.activeConfigKey(logicConfig)
-    val progressTarget = min(1f, stats.total.toFloat() / minSessions.toFloat())
+    val progressTarget = min(1f, stats.total.toFloat() / PredictionEngine.MIN_SESSIONS.toFloat())
     val animSpecFloat: FiniteAnimationSpec<Float> = when (animStyle) {
         AnimationStyle.SPRING -> spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow)
         AnimationStyle.ZOOM -> tween(240)
@@ -1415,12 +1366,11 @@ private fun ResultStageView(
         }
     }
 
-    val isReady = stats.total >= minSessions
+    val isReady = stats.total >= PredictionEngine.MIN_SESSIONS
     val lLeads = prediction != null && !isThinking && prediction.firstPercent > prediction.secondPercent
     val hLeads = prediction != null && !isThinking && prediction.secondPercent > prediction.firstPercent
     val delta = if (prediction != null) kotlin.math.abs(prediction.firstPercent - prediction.secondPercent) else 0
-    val activeSteps = if (isFixedMode) THINKING_STEPS_FIXED else THINKING_STEPS
-    val stepText = activeSteps[thinkingStep % activeSteps.size]
+    val stepText = THINKING_STEPS[thinkingStep % THINKING_STEPS.size]
 
     val verdictLabel = when {
         isThinking -> stepText
@@ -1430,16 +1380,16 @@ private fun ResultStageView(
             hLeads -> "Ưu tiên H · chênh +$delta%"
             else -> "Cân bằng 50 / 50"
         }
-        isReady -> "Đủ $minSessions phiên · Nhấn Dự đoán"
-        else -> "Cần thêm ${minSessions - stats.total} phiên"
+        isReady -> "Đủ 10 phiên · Nhấn Dự đoán"
+        else -> "Cần thêm ${PredictionEngine.MIN_SESSIONS - stats.total} phiên"
     }
 
     val statusText = when {
         isThinking -> stepText
         errorText != null -> errorText
         prediction != null -> "Tỷ lệ dự đoán tiếp theo"
-        isReady -> "Đủ $minSessions phiên · Nhấn Dự đoán"
-        else -> "Cần thêm ${minSessions - stats.total} phiên nữa"
+        isReady -> "Đủ 10 phiên · Nhấn Dự đoán"
+        else -> "Cần thêm ${PredictionEngine.MIN_SESSIONS - stats.total} phiên nữa"
     }
 
     val streakText = if (stats.currentStreakToken != null && stats.currentStreakLength >= 2) {
@@ -1455,7 +1405,7 @@ private fun ResultStageView(
                 .background(palette.gridBg.copy(alpha = 0.65f))
                 .padding(horizontal = if (isTablet) 22.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = "Tổng ${stats.total}  ·  ${stats.lowCount}L/${stats.highCount}H  ·  Bệt ${stats.maxLowStreak}/${stats.maxHighStreak}  ·  Rồng ${stats.dragonRuns}",
@@ -1466,24 +1416,6 @@ private fun ResultStageView(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            if (isFixedMode) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(palette.surface)
-                        .border(1.dp, palette.accent, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
-                ) {
-                    Text(
-                        text = "EXP · $activeConfigKey",
-                        color = palette.accent,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        maxLines = 1
-                    )
-                }
-            }
             Text(
                 text = streakText,
                 color = when (stats.currentStreakToken) {
@@ -1670,7 +1602,7 @@ private fun ResultStageView(
                                         fontFamily = palette.fontFamily
                                     )
                                     Text(
-                                        text = if (prediction != null) "Tính từ ${stats.total} phiên" else "Sẵn sàng ${progressRatioInt(stats.total, minSessions)}%",
+                                        text = if (prediction != null) "Tính từ ${stats.total} phiên" else "Sẵn sàng ${progressRatioInt(stats.total)}%",
                                         color = palette.textMuted,
                                         fontSize = 10.sp,
                                         fontFamily = FontFamily.Monospace
@@ -1906,7 +1838,7 @@ private fun ResultStageView(
                                     text = when {
                                         errorText != null -> "!"
                                         prediction != null -> if (delta == 0) "50/50" else "+$delta%"
-                                        else -> "${stats.total}/$minSessions"
+                                        else -> "${stats.total}/10"
                                     },
                                     color = when {
                                         errorText != null -> palette.highTop
@@ -2113,7 +2045,7 @@ private fun ResultStageView(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text("L --%", color = palette.textSubtle, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                                    Text("${progressRatioInt(stats.total, minSessions)}% sẵn sàng", color = palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                    Text("${progressRatioInt(stats.total)}% sẵn sàng", color = palette.textMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                                     Text("--% H", color = palette.textSubtle, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                                 }
                             }
@@ -2304,8 +2236,8 @@ private fun ResultStageView(
     }
 }
 
-private fun progressRatioInt(total: Int, minSessions: Int = PredictionEngine.MIN_SESSIONS): Int =
-    min(100, ((total.toFloat() / minSessions.toFloat()) * 100f).roundToInt())
+private fun progressRatioInt(total: Int): Int =
+    min(100, ((total.toFloat() / PredictionEngine.MIN_SESSIONS.toFloat()) * 100f).roundToInt())
 
 @Composable
 private fun ResultGaugeBar(
@@ -3406,7 +3338,7 @@ private fun SettingsScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Theme (14)", "Bố cục", "Style", "Mở app & Icon", "Logic (Thử nghiệm)").forEachIndexed { idx, label ->
+            listOf("Theme (14)", "Bố cục", "Style", "Mở app & Icon").forEachIndexed { idx, label ->
                 val active = subTab == idx
                 Box(
                     modifier = Modifier
@@ -3447,8 +3379,7 @@ private fun SettingsScreen(
                         0 -> "Chọn giao diện (14 theme)"
                         1 -> "Bố cục & Kích thước"
                         2 -> "Style hiển thị"
-                        3 -> "Mở app & Icon APK"
-                        else -> "Logic dự đoán & Benchmark"
+                        else -> "Mở app & Icon APK"
                     },
                     color = palette.text,
                     fontSize = 17.sp,
@@ -3637,7 +3568,7 @@ private fun SettingsScreen(
                     }
                 }
 
-                3 -> {
+                else -> {
                     SettingsCard(palette) {
                         OptionRow(palette, "Animation lúc mở app", LaunchAnimStyle.entries, settings.launchAnimStyle, { it.label }) {
                             onChange(settings.copy(launchAnimStyle = it))
@@ -3721,316 +3652,6 @@ private fun SettingsScreen(
                             }
                         }
                     }
-                }
-                else -> {
-                    val cfg = LogicConfig(
-                        mode = settings.logicMode,
-                        window = settings.logicWindow,
-                        minSessions = settings.logicMinSessions,
-                        deterministicTie = settings.logicDeterministicTie
-                    )
-                    val activeKey = PredictionEngine.activeConfigKey(cfg)
-                    val activeRow = PredictionEngine.findBenchmarkRow(cfg)
-                    val isOddSliding = settings.logicMode == LogicMode.FIXED &&
-                        settings.logicWindow == LogicWindow.SLIDING &&
-                        settings.logicMinSessions == 15
-
-                    // Mode 1: Legacy (Default / Recommended)
-                    val legacyActive = settings.logicMode == LogicMode.LEGACY
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(palette.cardRadius))
-                            .background(if (legacyActive) palette.surface else palette.gridBg)
-                            .border(
-                                width = if (legacyActive) 2.dp else 1.dp,
-                                color = if (legacyActive) palette.accent else palette.border,
-                                shape = RoundedCornerShape(palette.cardRadius)
-                            )
-                            .clickable { onChange(settings.copy(logicMode = LogicMode.LEGACY)) }
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Logic gốc (Exp-10)",
-                                color = palette.text,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = palette.fontFamily
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(palette.lowSoft)
-                                    .border(1.dp, palette.low, RoundedCornerShape(5.dp))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "KHUYÊN DÙNG",
-                                    color = palette.lowTop,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                        Text(
-                            text = "Mặc định · Chia nguyên (L×100)/n, nếu ra 50 sẽ tung đồng xu 53/47. Khớp 100% logic cũ.",
-                            color = palette.textMuted,
-                            fontSize = 11.5.sp,
-                            fontFamily = palette.fontFamily
-                        )
-                        Text(
-                            text = "Gãy ≥6: 2,17%  ·  Chọn L: 44,69%  ·  ${if (legacyActive) "Đang dùng" else "Chạm để chọn"}",
-                            color = if (legacyActive) palette.accent else palette.textSubtle,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-
-                    // Mode 2: Expert Fixed (Experiment)
-                    val fixedActive = settings.logicMode == LogicMode.FIXED
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(palette.cardRadius))
-                            .background(if (fixedActive) palette.surface else palette.gridBg)
-                            .border(
-                                width = if (fixedActive) 2.dp else 1.dp,
-                                color = if (fixedActive) palette.accent else palette.border,
-                                shape = RoundedCornerShape(palette.cardRadius)
-                            )
-                            .clickable { onChange(settings.copy(logicMode = LogicMode.FIXED)) }
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Logic chuyên gia đã fix",
-                                color = palette.text,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = palette.fontFamily
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(palette.highSoft)
-                                    .border(1.dp, palette.accent, RoundedCornerShape(5.dp))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "EXPERIMENT",
-                                    color = palette.accent,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                        Text(
-                            text = "So sánh nguyên chính xác L×2 − n (xóa 143 lỗi lệch −5,6% Tài), làm tròn Banker's và tùy chọn phá hòa tất định.",
-                            color = palette.textMuted,
-                            fontSize = 11.5.sp,
-                            fontFamily = palette.fontFamily
-                        )
-                        Text(
-                            text = "$activeKey  ·  S10 Full: 1,16% gãy  ·  ${if (fixedActive) "Đang dùng" else "Chạm để thử"}",
-                            color = if (fixedActive) palette.accent else palette.textSubtle,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-
-                    if (fixedActive) {
-                        SettingsCard(palette = palette) {
-                            OptionRow(
-                                palette = palette,
-                                title = "Preset nhanh theo benchmark",
-                                options = listOf("s10", "exp10", "s15"),
-                                selected = when {
-                                    settings.logicWindow == LogicWindow.SLIDING && settings.logicMinSessions == 10 && settings.logicDeterministicTie -> "s10"
-                                    settings.logicWindow == LogicWindow.EXPANDING && settings.logicMinSessions == 10 && !settings.logicDeterministicTie -> "exp10"
-                                    settings.logicWindow == LogicWindow.SLIDING && settings.logicMinSessions == 15 -> "s15"
-                                    else -> ""
-                                },
-                                labelOf = { key ->
-                                    when (key) {
-                                        "s10" -> "S10 Full"
-                                        "exp10" -> "Exp-10 //"
-                                        else -> "S15 Sạch"
-                                    }
-                                },
-                                onSelect = { key ->
-                                    when (key) {
-                                        "s10" -> onChange(settings.copy(logicWindow = LogicWindow.SLIDING, logicMinSessions = 10, logicDeterministicTie = true))
-                                        "exp10" -> onChange(settings.copy(logicWindow = LogicWindow.EXPANDING, logicMinSessions = 10, logicDeterministicTie = false))
-                                        "s15" -> onChange(settings.copy(logicWindow = LogicWindow.SLIDING, logicMinSessions = 15, logicDeterministicTie = true))
-                                    }
-                                }
-                            )
-                            HorizontalDivider(thickness = 1.dp, color = palette.border)
-                            OptionRow(
-                                palette = palette,
-                                title = "Cửa sổ dữ liệu",
-                                options = LogicWindow.entries,
-                                selected = settings.logicWindow,
-                                labelOf = { it.label },
-                                onSelect = { onChange(settings.copy(logicWindow = it)) }
-                            )
-                            HorizontalDivider(thickness = 1.dp, color = palette.border)
-                            OptionRow(
-                                palette = palette,
-                                title = "Số phiên tối thiểu (MIN_SESSIONS)",
-                                options = listOf(10, 15),
-                                selected = if (settings.logicMinSessions == 15) 15 else 10,
-                                labelOf = { "$it phiên" },
-                                onSelect = { onChange(settings.copy(logicMinSessions = it)) }
-                            )
-                            HorizontalDivider(thickness = 1.dp, color = palette.border)
-                            ToggleItem(
-                                palette = palette,
-                                label = if (isOddSliding) {
-                                    "Phá hòa tất định (S15 lẻ = 0% hòa)"
-                                } else {
-                                    "Phá hòa tất định (Fix Full)"
-                                },
-                                checked = settings.logicDeterministicTie && !isOddSliding,
-                                onCheckedChange = { checked ->
-                                    if (!isOddSliding) {
-                                        onChange(settings.copy(logicDeterministicTie = checked))
-                                    }
-                                }
-                            )
-                        }
-                    }
-
-                    if (activeRow != null) {
-                        SettingsCard(palette = palette) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "Chỉ số thực tế: ${activeRow.label} (p=${activeRow.pValue})",
-                                    color = palette.accent,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = palette.fontFamily
-                                )
-                                Text(
-                                    text = "Hòa ${activeRow.tiesPct}  ·  Lỗi // ${activeRow.asymBugs}  ·  Chọn L ${activeRow.predLPct}",
-                                    color = palette.textMuted,
-                                    fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                                Text(
-                                    text = "Gãy ≥6: ${activeRow.fail6Pct}  ·  MaxL TB: ${activeRow.maxLoseAvg}  ·  Gãy 28: ${activeRow.bust28Pct}",
-                                    color = palette.text,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                            }
-                        }
-                    }
-
-                    SettingsCard(palette = palette) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "Benchmark taixiu_300k.csv (6 bàn × 316 phiên)",
-                                color = palette.text,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = palette.fontFamily
-                            )
-                            PredictionEngine.BENCHMARK_ROWS.forEach { row ->
-                                val selected = activeRow?.id == row.id
-                                val clickable = row.targetMode != null
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (selected) palette.accent.copy(alpha = 0.14f) else palette.gridBg)
-                                        .border(
-                                            width = if (selected) 1.dp else 0.5.dp,
-                                            color = if (selected) palette.accent else palette.border,
-                                            shape = RoundedCornerShape(6.dp)
-                                        )
-                                        .clickable(enabled = clickable) {
-                                            if (row.targetMode == LogicMode.LEGACY) {
-                                                onChange(settings.copy(logicMode = LogicMode.LEGACY))
-                                            } else if (row.targetMode == LogicMode.FIXED) {
-                                                onChange(
-                                                    settings.copy(
-                                                        logicMode = LogicMode.FIXED,
-                                                        logicWindow = row.targetWindow ?: settings.logicWindow,
-                                                        logicMinSessions = row.targetMinSessions ?: settings.logicMinSessions,
-                                                        logicDeterministicTie = row.targetDeterministicTie ?: settings.logicDeterministicTie
-                                                    )
-                                                )
-                                            }
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = row.label,
-                                        color = if (selected) palette.accent else palette.text,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = if (selected || row.isBestFail || row.isRecommended) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1.35f)
-                                    )
-                                    Text(
-                                        text = "L ${row.predLPct}",
-                                        color = palette.textMuted,
-                                        fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        modifier = Modifier.weight(0.85f)
-                                    )
-                                    Text(
-                                        text = "Gãy ${row.fail6Pct}",
-                                        color = when {
-                                            row.isBestFail -> palette.lowTop
-                                            row.isBaseline -> palette.accent
-                                            else -> palette.text
-                                        },
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace,
-                                        modifier = Modifier.weight(0.85f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = "Lưu ý thống kê: Tất cả 9 cấu hình đều có p-value 0,11–0,98 so với 50/50. Sửa lỗi chia nguyên xóa lệch cấu trúc (−5,6% Tài) và nhiễu hòa, không tạo lợi thế thắng chắc chắn dài hạn.",
-                        color = palette.textMuted,
-                        fontSize = 11.sp,
-                        fontFamily = palette.fontFamily,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))

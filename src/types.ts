@@ -44,9 +44,6 @@ export type ThinkingAnimStyle =
 export type LaunchAnimStyle = 'ring' | 'pulse' | 'curtain' | 'none';
 export type AppIconStyle = 'obsidian' | 'emerald' | 'crimson' | 'mono';
 export type SpacingDensity = 'tight' | 'normal' | 'spacious';
-export type LogicMode = 'legacy' | 'fixed';
-export type LogicWindow = 'expanding' | 'sliding';
-export type LogicMinSessions = 10 | 15;
 
 export type TabId = 'board' | 'settings';
 
@@ -72,10 +69,6 @@ export interface AppSettings {
   spacingDensity: SpacingDensity;
   launchAnimStyle: LaunchAnimStyle;
   appIconStyle: AppIconStyle;
-  logicMode: LogicMode;
-  logicWindow: LogicWindow;
-  logicMinSessions: LogicMinSessions;
-  logicDeterministicTie: boolean;
 }
 
 export interface BigRoadCell {

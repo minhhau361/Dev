@@ -242,11 +242,7 @@ data class AppSettings(
     val uiScale: Float = 1f,
     val spacingDensity: SpacingDensity = SpacingDensity.NORMAL,
     val launchAnimStyle: LaunchAnimStyle = LaunchAnimStyle.RING,
-    val appIconStyle: AppIconStyle = AppIconStyle.OBSIDIAN,
-    val logicMode: LogicMode = LogicMode.LEGACY,
-    val logicWindow: LogicWindow = LogicWindow.SLIDING,
-    val logicMinSessions: Int = 10,
-    val logicDeterministicTie: Boolean = true
+    val appIconStyle: AppIconStyle = AppIconStyle.OBSIDIAN
 )
 
 data class AppPalette(

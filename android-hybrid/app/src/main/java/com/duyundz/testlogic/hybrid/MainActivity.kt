@@ -54,36 +54,6 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun predictWithConfig(
-            tokensCsv: String,
-            mode: String,
-            windowMode: String,
-            minSessions: Int,
-            deterministicTie: Boolean
-        ): String {
-            val tokens = parseTokens(tokensCsv)
-            val config = LogicConfig(
-                mode = LogicMode.fromKey(mode),
-                window = LogicWindow.fromKey(windowMode),
-                minSessions = if (minSessions == 15) 15 else 10,
-                deterministicTie = deterministicTie
-            )
-            val result = PredictionEngine.predictWithConfig(tokens.map { it.name }, config)
-            val json = JSONObject()
-            if (result == null) {
-                json.put("ready", false)
-                json.put("minSessions", PredictionEngine.effectiveMinSessions(config))
-            } else {
-                json.put("ready", true)
-                json.put("firstPercent", result.firstPercent)
-                json.put("secondPercent", result.secondPercent)
-                json.put("usedMode", result.usedMode.key)
-                json.put("configKey", result.configKey)
-            }
-            return json.toString()
-        }
-
-        @JavascriptInterface
         fun stats(tokensCsv: String): String {
             val stats = RoadLogic.computeStats(parseTokens(tokensCsv))
             return JSONObject().apply {
